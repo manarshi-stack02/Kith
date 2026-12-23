@@ -1,0 +1,14 @@
+{
+  "name": "Kith - Local Excel Contacts",
+  "image": "mcr.microsoft.com/devcontainers/dotnet:1-8.0-bookworm",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csharp",
+        "ms-dotnettools.csdevkit",
+        "redhat.vscode-xml"
+      ]
+    }
+  },
+  "postCreateCommand": "dotnet --info"
+}

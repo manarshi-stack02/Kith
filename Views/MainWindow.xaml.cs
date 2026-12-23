@@ -5,7 +5,6 @@ using Microsoft.Win32;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
-using System.IO;
 using System.Net.Mail;
 using System.Windows;
 using System.Windows.Controls;

@@ -1,3 +1,4 @@
+
 using LocalExcelContacts.Helpers;
 using LocalExcelContacts.Models;
 using LocalExcelContacts.Services;
@@ -22,6 +23,7 @@ public partial class MainWindow : Window
     private const int MaximumDisplayedMatches = 5;
 
     private readonly ExcelService _excelService = new();
+    private readonly CsvService _csvService = new();
     private readonly ObservableCollection<Contact> _filteredContacts = new();
 
     private List<Contact> _allContacts = new();
@@ -287,15 +289,22 @@ public partial class MainWindow : Window
         Contact candidate,
         string? excludeContactId = null)
     {
+        return FindPotentialDuplicates(candidate, _allContacts, excludeContactId);
+    }
+
+    private IReadOnlyList<DuplicateContactMatch> FindPotentialDuplicates(
+        Contact candidate,
+        IEnumerable<Contact> contactsToCompare,
+        string? excludeContactId = null)
+    {
         var matches = new List<DuplicateContactMatch>();
 
         var candidatePhones = GetNormalizedPhones(candidate);
         var candidateEmail = NormalizeEmail(candidate.Email);
         var candidateName = NormalizeName(candidate.FullName);
 
-        foreach (var existing in _allContacts)
+        foreach (var existing in contactsToCompare)
         {
-            // When editing, do not compare the contact against itself.
             if (!string.IsNullOrWhiteSpace(excludeContactId) &&
                 string.Equals(
                     existing.Id,
@@ -307,7 +316,6 @@ public partial class MainWindow : Window
 
             var reasons = new List<string>();
 
-            // Compare both phone fields against both phone fields.
             var existingPhones = GetNormalizedPhones(existing);
 
             if (candidatePhones.Overlaps(existingPhones))
@@ -315,7 +323,6 @@ public partial class MainWindow : Window
                 reasons.Add("Phone number matches");
             }
 
-            // Compare email addresses.
             var existingEmail = NormalizeEmail(existing.Email);
 
             if (!string.IsNullOrWhiteSpace(candidateEmail) &&
@@ -327,7 +334,6 @@ public partial class MainWindow : Window
                 reasons.Add("Email address matches");
             }
 
-            // Compare exact and similar names.
             var existingName = NormalizeName(existing.FullName);
 
             if (!string.IsNullOrWhiteSpace(candidateName) &&
@@ -358,7 +364,6 @@ public partial class MainWindow : Window
             }
         }
 
-        // Show phone/email matches before name-only matches.
         return matches
             .OrderByDescending(m =>
                 m.Reasons.Any(r =>
@@ -389,19 +394,14 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(digits))
             return;
 
-        // Normalize common Indian mobile number formats.
-
-        // Example: 0919830000000 -> 9830000000
         if (digits.Length == 13 && digits.StartsWith("091"))
         {
             digits = digits[3..];
         }
-        // Example: 919830000000 -> 9830000000
         else if (digits.Length == 12 && digits.StartsWith("91"))
         {
             digits = digits[2..];
         }
-        // Example: 09830000000 -> 9830000000
         else if (digits.Length == 11 && digits.StartsWith('0'))
         {
             digits = digits[1..];
@@ -551,12 +551,9 @@ public partial class MainWindow : Window
             message.AppendLine();
         }
 
-        message.AppendLine(
-            "No contacts have been changed yet.");
-
+        message.AppendLine("No contacts have been changed yet.");
         message.AppendLine();
-        message.AppendLine(
-            "Do you want to save this contact anyway?");
+        message.AppendLine("Do you want to save this contact anyway?");
 
         var result = MessageBox.Show(
             this,
@@ -624,7 +621,6 @@ public partial class MainWindow : Window
 
         var newContact = dialog.ResultContact;
 
-        // Check for duplicates before generating an ID or saving.
         var duplicates = FindPotentialDuplicates(newContact);
 
         if (!ConfirmDuplicateSave(newContact, duplicates))
@@ -685,7 +681,6 @@ public partial class MainWindow : Window
 
         var updatedContact = dialog.ResultContact;
 
-        // Exclude the currently edited contact from duplicate checking.
         var duplicates = FindPotentialDuplicates(
             updatedContact,
             selected.Id);
@@ -829,6 +824,296 @@ public partial class MainWindow : Window
                 "Refresh Failed",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
+        }
+    }
+
+    // ============================================================
+    // CSV IMPORT AND EXPORT
+    // ============================================================
+
+    private void BtnExportCsv_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Export All Contacts to CSV",
+            Filter = "CSV File (*.csv)|*.csv",
+            DefaultExt = ".csv",
+            AddExtension = true,
+            FileName = Path.GetFileNameWithoutExtension(_currentDbPath) + ".csv"
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            _csvService.ExportContacts(dialog.FileName, _allContacts);
+
+            SetStatus(
+                $"Exported {_allContacts.Count} contact(s) to {Path.GetFileName(dialog.FileName)}.");
+
+            MessageBox.Show(
+                this,
+                $"{_allContacts.Count} contact(s) exported successfully.\n\n{dialog.FileName}",
+                "CSV Export Complete",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"CSV export failed: {ex.Message}", true);
+
+            MessageBox.Show(
+                this,
+                ex.Message,
+                "CSV Export Failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private void BtnImportCsv_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Import Contacts from CSV",
+            Filter = "CSV File (*.csv)|*.csv",
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            // Read and parse the CSV without modifying the current database.
+            var importResult = _csvService.ReadContacts(dialog.FileName);
+
+            if (importResult.Contacts.Count == 0)
+            {
+                MessageBox.Show(
+                    this,
+                    "No valid contacts were found in the selected CSV file.",
+                    "CSV Import",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+
+                return;
+            }
+
+            // Assign unique IDs before import.
+            var usedIds = new HashSet<string>(
+                _allContacts.Select(c => c.Id),
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var contact in importResult.Contacts)
+            {
+                var importedId = contact.Id.Trim();
+
+                if (string.IsNullOrWhiteSpace(importedId) ||
+                    !usedIds.Add(importedId))
+                {
+                    contact.Id = ExcelService.GenerateId(usedIds);
+                }
+                else
+                {
+                    contact.Id = importedId;
+                }
+            }
+
+            // Check against the existing database and earlier CSV rows.
+            var comparisonContacts = _allContacts.ToList();
+
+            var duplicateDetails =
+                new Dictionary<Contact, IReadOnlyList<DuplicateContactMatch>>();
+
+            foreach (var contact in importResult.Contacts)
+            {
+                var matches = FindPotentialDuplicates(
+                    contact,
+                    comparisonContacts);
+
+                if (matches.Count > 0)
+                {
+                    duplicateDetails[contact] = matches;
+                }
+                else
+                {
+                    comparisonContacts.Add(contact);
+                }
+            }
+
+            // Prepare the import preview.
+            var preview = new StringBuilder();
+
+            preview.AppendLine("CSV IMPORT PREVIEW");
+            preview.AppendLine("--------------------------------");
+            preview.AppendLine($"File: {Path.GetFileName(dialog.FileName)}");
+            preview.AppendLine();
+
+            preview.AppendLine($"CSV data rows: {importResult.DataRows}");
+            preview.AppendLine($"Valid contacts: {importResult.Contacts.Count}");
+            preview.AppendLine($"Blank rows skipped: {importResult.SkippedBlankRows}");
+            preview.AppendLine($"Invalid rows skipped: {importResult.SkippedInvalidRows}");
+            preview.AppendLine($"Possible duplicates: {duplicateDetails.Count}");
+
+            preview.AppendLine();
+            preview.AppendLine("Automatically mapped columns:");
+
+            preview.AppendLine(
+                importResult.MappedColumns.Count == 0
+                    ? "None"
+                    : string.Join(", ", importResult.MappedColumns));
+
+            if (importResult.UnrecognizedHeaders.Count > 0)
+            {
+                preview.AppendLine();
+                preview.AppendLine("Unrecognized columns (will be ignored):");
+
+                preview.AppendLine(
+                    string.Join(", ", importResult.UnrecognizedHeaders));
+            }
+
+            preview.AppendLine();
+            preview.AppendLine("CONTACT PREVIEW");
+            preview.AppendLine("--------------------------------");
+
+            foreach (var contact in importResult.Contacts.Take(5))
+            {
+                preview.AppendLine($"Name: {contact.FullName}");
+
+                if (!string.IsNullOrWhiteSpace(contact.PhonePrimary))
+                    preview.AppendLine($"Phone: {contact.PhonePrimary}");
+
+                if (!string.IsNullOrWhiteSpace(contact.Email))
+                    preview.AppendLine($"Email: {contact.Email}");
+
+                preview.AppendLine();
+            }
+
+            if (importResult.Contacts.Count > 5)
+            {
+                preview.AppendLine(
+                    $"...and {importResult.Contacts.Count - 5} more contact(s).");
+            }
+
+            if (duplicateDetails.Count > 0)
+            {
+                preview.AppendLine();
+                preview.AppendLine("POSSIBLE DUPLICATES");
+                preview.AppendLine("--------------------------------");
+
+                foreach (var item in duplicateDetails.Take(5))
+                {
+                    preview.AppendLine(
+                        $"{item.Key.FullName} may match:");
+
+                    foreach (var match in item.Value.Take(3))
+                    {
+                        preview.AppendLine(
+                            $"  • {match.ExistingContact.FullName} " +
+                            $"({string.Join(", ", match.Reasons)})");
+                    }
+
+                    preview.AppendLine();
+                }
+
+                if (duplicateDetails.Count > 5)
+                {
+                    preview.AppendLine(
+                        $"...and {duplicateDetails.Count - 5} more contact(s) with possible matches.");
+                }
+
+                preview.AppendLine();
+                preview.AppendLine("Choose an import action:");
+                preview.AppendLine("YES = Import contacts without detected duplicates.");
+                preview.AppendLine("NO = Import all valid contacts, including possible duplicates.");
+                preview.AppendLine("CANCEL = Cancel the import.");
+            }
+            else
+            {
+                preview.AppendLine();
+                preview.AppendLine("No possible duplicates were detected.");
+                preview.AppendLine();
+                preview.AppendLine("YES = Import all valid contacts.");
+                preview.AppendLine("NO or CANCEL = Cancel the import.");
+            }
+
+            var confirmation = MessageBox.Show(
+                this,
+                preview.ToString(),
+                "CSV Import Preview",
+                MessageBoxButton.YesNoCancel,
+                duplicateDetails.Count > 0
+                    ? MessageBoxImage.Warning
+                    : MessageBoxImage.Information,
+                MessageBoxResult.Cancel);
+
+            if (confirmation == MessageBoxResult.Cancel ||
+                confirmation == MessageBoxResult.None)
+            {
+                SetStatus("CSV import cancelled.");
+                return;
+            }
+
+            if (duplicateDetails.Count == 0 &&
+                confirmation != MessageBoxResult.Yes)
+            {
+                SetStatus("CSV import cancelled.");
+                return;
+            }
+
+            // YES: Skip possible duplicates.
+            // NO: Import all valid contacts.
+            var contactsToImport = confirmation == MessageBoxResult.Yes
+                ? importResult.Contacts
+                    .Where(c => !duplicateDetails.ContainsKey(c))
+                    .ToList()
+                : importResult.Contacts;
+
+            var skippedDuplicates =
+                importResult.Contacts.Count - contactsToImport.Count;
+
+            if (contactsToImport.Count == 0)
+            {
+                MessageBox.Show(
+                    this,
+                    "All valid contacts were identified as possible duplicates. " +
+                    "Nothing was imported.",
+                    "CSV Import",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+
+                SetStatus("No contacts imported.");
+                return;
+            }
+
+            // Only save after the user confirms the preview.
+            var workingCopy = _allContacts
+                .Select(c => c.Clone())
+                .ToList();
+
+            workingCopy.AddRange(
+                contactsToImport.Select(c => c.Clone()));
+
+            SaveWorkingCopy(
+                workingCopy,
+                null,
+                $"Imported {contactsToImport.Count} contact(s). " +
+                $"Skipped {skippedDuplicates} possible duplicate(s), " +
+                $"{importResult.SkippedInvalidRows} invalid row(s), " +
+                $"and {importResult.SkippedBlankRows} blank row(s).");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"CSV import failed: {ex.Message}", true);
+
+            MessageBox.Show(
+                this,
+                ex.Message,
+                "CSV Import Failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
         }
     }
 

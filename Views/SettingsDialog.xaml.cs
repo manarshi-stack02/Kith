@@ -17,6 +17,7 @@ public partial class SettingsDialog : Window
     public event EventHandler? ExportCsvRequested;
     public event EventHandler? ImportVCardRequested;
     public event EventHandler? ExportVCardRequested;
+    public event EventHandler? NormalizePhoneNumbersRequested;
 
     public SettingsDialog(string databasePath)
     {
@@ -56,4 +57,7 @@ public partial class SettingsDialog : Window
 
     private void ExportVCardButton_Click(object sender, RoutedEventArgs e) =>
         ExportVCardRequested?.Invoke(this, EventArgs.Empty);
+
+    private void NormalizePhoneNumbersButton_Click(object sender, RoutedEventArgs e) =>
+        NormalizePhoneNumbersRequested?.Invoke(this, EventArgs.Empty);
 }

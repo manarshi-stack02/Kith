@@ -89,6 +89,39 @@
                             Style="{StaticResource SecondaryButton}"
                             Click="RefreshButton_Click"/>
                 </Grid>
+
+                <Border Background="{DynamicResource SubtleSurfaceBg}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="10"
+                        Margin="0,12,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,10,0">
+                            <TextBlock Text="MAINTENANCE"
+                                       FontSize="10"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource TextMuted}"/>
+                            <TextBlock Text="Preview and standardise eligible Indian mobile numbers."
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       Margin="0,3,0,0"/>
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Content="Normalise Phone Numbers..."
+                                Style="{DynamicResource SecondaryButton}"
+                                Padding="10,7"
+                                VerticalAlignment="Center"
+                                Click="NormalizePhoneNumbersButton_Click"/>
+                    </Grid>
+                </Border>
             </StackPanel>
         </Border>
 

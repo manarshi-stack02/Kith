@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     private readonly VCardService _vCardService = new();
     private readonly QrCodeService _qrCodeService = new();
     private readonly ProfilePhotoService _photoService = new();
+    private readonly PhoneNormalizationService _phoneNormalizationService = new();
     private readonly DuplicateService _duplicateService = new();
     private readonly ContactFilterService _contactFilterService = new();
     private readonly ContactStoreService _contactStoreService;
@@ -103,6 +104,7 @@ public partial class MainWindow : Window
         dialog.ImportVCardRequested += (_, _) => BtnImportVCard_Click(this, new RoutedEventArgs());
         dialog.ExportVCardRequested += (_, _) => BtnExportVCard_Click(this, new RoutedEventArgs());
         dialog.OpenFolderRequested += (_, _) => BtnOpenFolder_Click(this, new RoutedEventArgs());
+        dialog.NormalizePhoneNumbersRequested += (_, _) => RunPhoneNumberNormalisation();
 
         try
         {
@@ -111,6 +113,100 @@ public partial class MainWindow : Window
         finally
         {
             _settingsDialog = null;
+        }
+    }
+
+    private void RunPhoneNumberNormalisation()
+    {
+        var preview = _phoneNormalizationService.BuildPreview(_allContacts);
+        var dialogOwner = (Window?)_settingsDialog ?? this;
+
+        if (preview.Count == 0)
+        {
+            const string message = "All phone numbers are already formatted.";
+            SetStatus(message);
+            MessageBox.Show(
+                dialogOwner,
+                message,
+                "Normalise Phone Numbers",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        var dialog = new PhoneNormalizeDialog(preview)
+        {
+            Owner = dialogOwner
+        };
+
+        if (dialog.ShowDialog() != true)
+            return;
+
+        var selectedChanges = dialog.SelectedChanges;
+        if (selectedChanges.Count == 0)
+            return;
+
+        // Reuse Kith's normal external-workbook guard. Choosing Reload cancels
+        // this maintenance operation; choosing Overwrite proceeds deliberately.
+        if (!ConfirmPendingExternalChange())
+            return;
+
+        var updatedContacts = _phoneNormalizationService.ApplyChanges(
+            _allContacts,
+            selectedChanges);
+
+        var changesApplied = 0;
+        foreach (var change in selectedChanges)
+        {
+            var current = _allContacts.FirstOrDefault(contact =>
+                string.Equals(contact.Id, change.ContactId, StringComparison.Ordinal));
+            if (current is null)
+                continue;
+
+            var currentValue = change.FieldName switch
+            {
+                "Primary" => current.PhonePrimary,
+                "Secondary" => current.PhoneSecondary,
+                _ => string.Empty
+            };
+
+            if (string.Equals(currentValue, change.OldValue, StringComparison.Ordinal) &&
+                !string.Equals(change.OldValue, change.NewValue, StringComparison.Ordinal))
+            {
+                changesApplied++;
+            }
+        }
+
+        if (changesApplied == 0)
+        {
+            SetStatus("No selected phone numbers required a change.");
+            return;
+        }
+
+        var selectedContactId = (ContactsListView.SelectedItem as Contact)?.Id;
+
+        try
+        {
+            using (_workbookWatcherService.SuppressInternalWrites())
+            {
+                _excelService.SaveAll(_currentDbPath, updatedContacts);
+            }
+
+            _allContacts = _contactFilterService.SortContacts(updatedContacts).ToList();
+            RefreshCategoryOptions();
+            ApplyFilters(selectedContactId);
+
+            SetStatus($"Normalised {changesApplied} phone number(s). Backup saved.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Phone number normalisation failed: {ex.Message}", true);
+            MessageBox.Show(
+                dialogOwner,
+                ex.Message,
+                "Phone Normalisation Failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
         }
     }
 
@@ -1277,8 +1373,9 @@ public partial class MainWindow : Window
         if (!_hasPendingExternalChange)
             return true;
 
+        var dialogOwner = (Window?)_settingsDialog ?? this;
         var result = MessageBox.Show(
-            this,
+            dialogOwner,
             "The Excel workbook has changed outside Kith.\n\n" +
             "Yes: Reload the latest workbook first (recommended).\n" +
             "No: Continue and overwrite the external changes.\n" +
@@ -1301,7 +1398,7 @@ public partial class MainWindow : Window
             {
                 SetStatus($"Could not reload the updated workbook: {ex.Message}", true);
                 MessageBox.Show(
-                    this,
+                    dialogOwner,
                     ex.Message,
                     "Workbook Reload Failed",
                     MessageBoxButton.OK,

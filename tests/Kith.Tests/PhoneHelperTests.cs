@@ -20,6 +20,62 @@ public sealed class PhoneHelperTests
         Assert.Equal(string.Empty, PhoneHelper.DigitsOnly("   "));
     }
 
+
+    [Theory]
+    [InlineData("8777495343", "+91 87774 95343")]
+    [InlineData("6123456789", "+91 61234 56789")]
+    [InlineData("98300-12345", "+91 98300 12345")]
+    [InlineData("08777495343", "+91 87774 95343")]
+    [InlineData("+918777495343", "+91 87774 95343")]
+    [InlineData("+91 8777495343", "+91 87774 95343")]
+    [InlineData("918777495343", "+91 87774 95343")]
+    [InlineData("00918777495343", "+91 87774 95343")]
+    [InlineData("0091 87774 95343", "+91 87774 95343")]
+    [InlineData("(98300) 12345", "+91 98300 12345")]
+    public void NormalizeIndianMobile_FormatsValidIndianMobileNumbers(
+        string input,
+        string expected)
+    {
+        Assert.Equal(expected, PhoneHelper.NormalizeIndianMobile(input));
+    }
+
+    [Theory]
+    [InlineData("033 2570 1122")]
+    [InlineData("0332570112")]
+    [InlineData("03325701122")]
+    [InlineData("011-23456789")]
+    [InlineData("+91 33 2570 1122")]
+    [InlineData("1800-123-4567")]
+    [InlineData("022 1234 5678")]
+    [InlineData("08012345678")]
+    [InlineData("01234567890")]
+    public void NormalizeIndianMobile_LeavesLandlinesTollFreeAndAmbiguousNumbersUntouched(
+        string input)
+    {
+        Assert.Equal(input, PhoneHelper.NormalizeIndianMobile(input));
+    }
+
+    [Theory]
+    [InlineData("+44 7700 900123")]
+    [InlineData("+1 415 555 0199")]
+    [InlineData("+971 50 123 4567")]
+    [InlineData("0044 7700 900123")]
+    [InlineData("001 415 555 0199")]
+    public void NormalizeIndianMobile_LeavesNonIndianInternationalNumbersUntouched(
+        string input)
+    {
+        Assert.Equal(input, PhoneHelper.NormalizeIndianMobile(input));
+    }
+
+    [Fact]
+    public void NormalizeIndianMobile_BlankReturnsEmptyAndOtherInputsAreTrimmed()
+    {
+        Assert.Equal(string.Empty, PhoneHelper.NormalizeIndianMobile(null));
+        Assert.Equal(string.Empty, PhoneHelper.NormalizeIndianMobile("   "));
+        Assert.Equal("+91 87774 95343", PhoneHelper.NormalizeIndianMobile("  8777495343  "));
+        Assert.Equal("Call +91 8777495343", PhoneHelper.NormalizeIndianMobile("  Call +91 8777495343  "));
+    }
+
     [Fact]
     public void GetWhatsAppUrl_TenDigitIndianNumberAddsCountryCode()
     {

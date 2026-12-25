@@ -138,19 +138,45 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <Border Width="38"
-                                    Height="38"
-                                    CornerRadius="19"
-                                    Background="{DynamicResource AccentSoftBg}"
-                                    VerticalAlignment="Center"
-                                    Margin="0,0,11,0">
+                            <Grid Width="38"
+                                  Height="38"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,11,0">
+                                <Ellipse Fill="{DynamicResource AccentSoftBg}"/>
+                                <Ellipse RenderOptions.BitmapScalingMode="HighQuality">
+                                    <Ellipse.Fill>
+                                        <ImageBrush ImageSource="{Binding PhotoImage}"
+                                                    Stretch="UniformToFill"/>
+                                    </Ellipse.Fill>
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasDisplayPhoto}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
                                 <TextBlock Text="{Binding Initials}"
                                            Foreground="{DynamicResource AccentBrush}"
                                            FontWeight="Bold"
                                            FontSize="13"
                                            HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"/>
-                            </Border>
+                                           VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasDisplayPhoto}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
 
                             <StackPanel Grid.Column="1"
                                         VerticalAlignment="Center">

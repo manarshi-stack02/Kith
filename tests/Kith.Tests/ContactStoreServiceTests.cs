@@ -210,6 +210,94 @@ public sealed class ContactStoreServiceTests
             DuplicateImportPolicy.SkipPossibleDuplicates).Count);
     }
 
+
+    [Fact]
+    public void PrepareUpdate_PreservesExistingPhotoWhenIncomingIsEmpty()
+    {
+        var existing = new Contact
+        {
+            Id = "photo-1",
+            FullName = "Photo Contact",
+            PhotoBase64 = "existing-photo"
+        };
+
+        var incoming = new Contact
+        {
+            Id = "photo-1",
+            FullName = "Updated Name"
+        };
+
+        var result = _service.PrepareUpdate([existing], "photo-1", incoming);
+        Assert.NotNull(result);
+        Assert.Equal("existing-photo", Assert.Single(result!.Contacts).PhotoBase64);
+    }
+
+    [Fact]
+    public void PrepareUpdate_AdoptsIncomingPhotoWhenExistingIsEmpty()
+    {
+        var existing = new Contact { Id = "photo-2", FullName = "Photo Contact" };
+        var incoming = new Contact
+        {
+            Id = "photo-2",
+            FullName = "Photo Contact",
+            PhotoBase64 = "new-photo"
+        };
+
+        var result = _service.PrepareUpdate([existing], "photo-2", incoming);
+        Assert.NotNull(result);
+        Assert.Equal("new-photo", Assert.Single(result!.Contacts).PhotoBase64);
+    }
+
+
+    [Fact]
+    public void MergeWith_SkippedDuplicateAdoptsPhotoOnlyWhenStoredContactHasNoPhoto()
+    {
+        var storedWithoutPhoto = new Contact
+        {
+            Id = "stored-empty",
+            FullName = "Stored Person",
+            PhonePrimary = "9830012345"
+        };
+        var storedWithPhoto = new Contact
+        {
+            Id = "stored-photo",
+            FullName = "Existing Photo Person",
+            PhonePrimary = "7000012345",
+            PhotoBase64 = "keep-this-photo"
+        };
+
+        var imported = new[]
+        {
+            new Contact
+            {
+                FullName = "Stored Person Duplicate",
+                PhonePrimary = "+919830012345",
+                PhotoBase64 = "incoming-photo"
+            },
+            new Contact
+            {
+                FullName = "Existing Photo Person",
+                PhonePrimary = "+917000012345",
+                PhotoBase64 = string.Empty
+            }
+        };
+
+        var plan = _service.PrepareImport(
+            [storedWithoutPhoto, storedWithPhoto],
+            imported);
+
+        var merged = plan.MergeWith(
+            [storedWithoutPhoto, storedWithPhoto],
+            DuplicateImportPolicy.SkipPossibleDuplicates);
+
+        Assert.Equal("incoming-photo",
+            merged.Single(contact => contact.Id == "stored-empty").PhotoBase64);
+        Assert.Equal("keep-this-photo",
+            merged.Single(contact => contact.Id == "stored-photo").PhotoBase64);
+        Assert.Empty(Assert.Single(imported, contact =>
+            contact.FullName == "Existing Photo Person").PhotoBase64);
+    }
+
     private static void SimulateSaveFailure(ContactMutationResult mutation)
     {
         _ = mutation;

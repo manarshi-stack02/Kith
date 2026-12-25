@@ -8,7 +8,8 @@
         MinWidth="820"
         MinHeight="520"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource AppBg}">
+        Background="{DynamicResource AppBg}"
+        PreviewKeyDown="MainWindow_PreviewKeyDown">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -71,58 +72,22 @@
 
                     <StackPanel Grid.Column="1"
                                 Orientation="Horizontal">
-
-                        <Button Content="Open .xlsx"
-                                Style="{StaticResource SecondaryButton}"
-                                Margin="0,0,6,0"
-                                Click="BtnOpenDb_Click"/>
-
-                        <Button Content="New DB"
-                                Style="{StaticResource SecondaryButton}"
-                                Margin="0,0,6,0"
-                                Click="BtnNewDb_Click"/>
-
-                        <Button Content="Refresh"
-                                Style="{StaticResource SecondaryButton}"
-                                Margin="0,0,6,0"
-                                Click="BtnRefresh_Click"/>
-
-                        <Button Content="Import ▾"
-                                Style="{StaticResource SecondaryButton}"
-                                Margin="0,0,6,0"
-                                Click="BtnImportMenu_Click"
-                                ToolTip="Import contacts from CSV or vCard">
-                            <Button.ContextMenu>
-                                <ContextMenu Background="{DynamicResource SurfaceBg}"
-                                             Foreground="{DynamicResource TextPrimary}"
-                                             BorderBrush="{DynamicResource BorderStrong}">
-                                    <MenuItem Header="Import .csv"
-                                              Foreground="{DynamicResource TextPrimary}"
-                                              Click="BtnImportCsv_Click"/>
-                                    <MenuItem Header="Import .vcf"
-                                              Foreground="{DynamicResource TextPrimary}"
-                                              Click="BtnImportVCard_Click"/>
-                                </ContextMenu>
-                            </Button.ContextMenu>
-                        </Button>
-
-                        <Button Content="Export ▾"
-                                Style="{StaticResource SecondaryButton}"
-                                Margin="0,0,6,0"
-                                Click="BtnExportMenu_Click"
-                                ToolTip="Export all contacts to CSV or vCard">
-                            <Button.ContextMenu>
-                                <ContextMenu Background="{DynamicResource SurfaceBg}"
-                                             Foreground="{DynamicResource TextPrimary}"
-                                             BorderBrush="{DynamicResource BorderStrong}">
-                                    <MenuItem Header="Export .csv"
-                                              Foreground="{DynamicResource TextPrimary}"
-                                              Click="BtnExportCsv_Click"/>
-                                    <MenuItem Header="Export .vcf"
-                                              Foreground="{DynamicResource TextPrimary}"
-                                              Click="BtnExportVCard_Click"/>
-                                </ContextMenu>
-                            </Button.ContextMenu>
+                        <Button Style="{StaticResource SecondaryButton}"
+                                Margin="0,0,8,0"
+                                Padding="12,7"
+                                Click="BtnSettings_Click"
+                                ToolTip="Settings">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M19.4,13.5 L21,14.7 L19.5,17.3 L17.9,16.6 C17.3,17.1 16.7,17.4 16,17.6 L15.7,19.4 H12.3 L12,17.6 C11.3,17.4 10.7,17.1 10.1,16.6 L8.5,17.3 L7,14.7 L8.6,13.5 C8.5,12.8 8.5,12.2 8.6,11.5 L7,10.3 L8.5,7.7 L10.1,8.4 C10.7,7.9 11.3,7.6 12,7.4 L12.3,5.6 H15.7 L16,7.4 C16.7,7.6 17.3,7.9 17.9,8.4 L19.5,7.7 L21,10.3 L19.4,11.5 C19.5,12.2 19.5,12.8 19.4,13.5 Z M14,10.3 A2.7,2.7 0 1 0 14,15.7 A2.7,2.7 0 1 0 14,10.3 Z"
+                                      Width="17"
+                                      Height="17"
+                                      Stretch="Uniform"
+                                      Fill="{DynamicResource TextSecondary}"
+                                      Margin="0,0,7,0"
+                                      VerticalAlignment="Center"/>
+                                <TextBlock Text="Settings"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
                         </Button>
 
                         <Button Content="+ Add Contact"
@@ -311,20 +276,45 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <Border Grid.Column="0"
-                                        Width="36"
-                                        Height="36"
-                                        CornerRadius="18"
-                                        Background="{DynamicResource AccentSoftBg}"
-                                        Margin="0,0,10,0">
-
+                                <Grid Grid.Column="0"
+                                      Width="36"
+                                      Height="36"
+                                      Margin="0,0,10,0">
+                                    <Ellipse Fill="{DynamicResource AccentSoftBg}"/>
+                                    <Ellipse RenderOptions.BitmapScalingMode="HighQuality">
+                                        <Ellipse.Fill>
+                                            <ImageBrush ImageSource="{Binding PhotoImage}"
+                                                        Stretch="UniformToFill"/>
+                                        </Ellipse.Fill>
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasDisplayPhoto}" Value="False">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
                                     <TextBlock Text="{Binding Initials}"
                                                Foreground="{DynamicResource AccentBrush}"
                                                FontWeight="Bold"
                                                FontSize="13"
                                                HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"/>
-                                </Border>
+                                               VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasDisplayPhoto}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
 
                                 <StackPanel Grid.Column="1"
                                             VerticalAlignment="Center">
@@ -413,20 +403,80 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <Border Grid.Column="0"
-                                        Width="60"
-                                        Height="60"
-                                        CornerRadius="30"
-                                        Background="{DynamicResource AccentSoftBg}"
-                                        Margin="0,0,16,0">
-
+                                <Grid x:Name="DetailAvatarDropTarget"
+                                      Grid.Column="0"
+                                      Width="60"
+                                      Height="60"
+                                      Margin="0,0,16,0"
+                                      AllowDrop="True"
+                                      Cursor="Hand"
+                                      ToolTip="Click or drop a photo to update"
+                                      ClipToBounds="True"
+                                      MouseLeftButtonUp="DetailAvatar_MouseLeftButtonUp"
+                                      DragEnter="DetailAvatar_DragEnter"
+                                      DragOver="DetailAvatar_DragOver"
+                                      DragLeave="DetailAvatar_DragLeave"
+                                      Drop="DetailAvatar_Drop">
+                                    <Grid.Clip>
+                                        <EllipseGeometry Center="30,30" RadiusX="30" RadiusY="30"/>
+                                    </Grid.Clip>
+                                    <Ellipse Fill="{DynamicResource AccentSoftBg}"/>
+                                    <Ellipse x:Name="DetailAvatarPicture"
+                                             Fill="{DynamicResource AccentSoftBg}"
+                                             RenderOptions.BitmapScalingMode="HighQuality"
+                                             Visibility="Collapsed"/>
                                     <TextBlock x:Name="AvatarText"
                                                FontSize="22"
                                                FontWeight="Bold"
                                                Foreground="{DynamicResource AccentBrush}"
                                                HorizontalAlignment="Center"
                                                VerticalAlignment="Center"/>
-                                </Border>
+                                    <Ellipse x:Name="DetailAvatarScrim"
+                                             Fill="#8C161311"
+                                             IsHitTestVisible="False"
+                                             Opacity="0"/>
+                                    <Path x:Name="DetailAvatarCamera"
+                                          Data="M3,8 C3,7 4,6 5,6 H8 L10,4 H14 L16,6 H19 C20,6 21,7 21,8 V18 C21,19 20,20 19,20 H5 C4,20 3,19 3,18 Z M12,9 A3,3 0 1 0 12,15 A3,3 0 1 0 12,9"
+                                          Fill="#FFFFFF"
+                                          Stretch="Uniform"
+                                          Width="25"
+                                          Height="25"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          IsHitTestVisible="False"
+                                          Opacity="0"/>
+                                    <Ellipse x:Name="DetailAvatarDragRing"
+                                             Stroke="{DynamicResource AccentBrush}"
+                                             StrokeThickness="2"
+                                             IsHitTestVisible="False"
+                                             Opacity="0"/>
+                                    <Grid.Triggers>
+                                        <EventTrigger RoutedEvent="Mouse.MouseEnter">
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="DetailAvatarScrim"
+                                                                     Storyboard.TargetProperty="Opacity"
+                                                                     To="1" Duration="0:0:0.15"/>
+                                                    <DoubleAnimation Storyboard.TargetName="DetailAvatarCamera"
+                                                                     Storyboard.TargetProperty="Opacity"
+                                                                     To="1" Duration="0:0:0.15"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                        <EventTrigger RoutedEvent="Mouse.MouseLeave">
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="DetailAvatarScrim"
+                                                                     Storyboard.TargetProperty="Opacity"
+                                                                     To="0" Duration="0:0:0.15"/>
+                                                    <DoubleAnimation Storyboard.TargetName="DetailAvatarCamera"
+                                                                     Storyboard.TargetProperty="Opacity"
+                                                                     To="0" Duration="0:0:0.15"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Grid.Triggers>
+                                </Grid>
 
                                 <StackPanel Grid.Column="1"
                                             VerticalAlignment="Center">
@@ -751,17 +801,6 @@
                               Checked="CloseToTrayCheckBox_Changed"
                               Unchecked="CloseToTrayCheckBox_Changed"/>
 
-                    <TextBlock x:Name="DbPathText"
-                               FontSize="11.5"
-                               Foreground="{DynamicResource TextMuted}"
-                               VerticalAlignment="Center"
-                               Margin="0,0,10,0"/>
-
-                    <Button Content="Open Folder"
-                            Style="{StaticResource SecondaryButton}"
-                            Padding="8,3"
-                            FontSize="11.5"
-                            Click="BtnOpenFolder_Click"/>
                 </StackPanel>
             </Grid>
         </Border>

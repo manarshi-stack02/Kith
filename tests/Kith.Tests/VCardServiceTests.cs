@@ -159,6 +159,80 @@ public sealed class VCardServiceTests
         Assert.Contains("ADR;TYPE=HOME:", payload);
     }
 
+
+    [Fact]
+    public void SerializeAndParse_PreservesCompressedJpegPhoto()
+    {
+        var source = CreatePngBytes();
+        var photoBase64 = new ProfilePhotoService().ProcessImageBytesToBase64(source);
+        var expected = new Contact
+        {
+            FullName = "Photo Contact",
+            PhonePrimary = "9876543210",
+            PhotoBase64 = photoBase64
+        };
+
+        var serialized = _service.SerializeContact(expected);
+        Assert.Contains("PHOTO;ENCODING=b;TYPE=JPEG:", serialized);
+
+        var actual = Assert.Single(_service.Parse(serialized).Contacts);
+        Assert.NotEmpty(actual.PhotoBase64);
+        Assert.True(actual.HasPhoto);
+        Assert.NotNull(new ProfilePhotoService().DecodeBase64ToImage(actual.PhotoBase64));
+    }
+
+    [Fact]
+    public void BuildQrVCardPayload_NeverIncludesPhotoData()
+    {
+        var contact = new Contact
+        {
+            FullName = "QR Contact",
+            PhonePrimary = "9876543210",
+            PhotoBase64 = new string('A', 1000)
+        };
+
+        var payload = _service.BuildQrVCardPayload(contact);
+        Assert.DoesNotContain("PHOTO", payload, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(contact.PhotoBase64, payload);
+        Assert.True(Encoding.UTF8.GetByteCount(payload) <= 750);
+    }
+
+    private static byte[] CreatePngBytes()
+    {
+        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            24, 24, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        var visual = new System.Windows.Media.DrawingVisual();
+        using (var drawing = visual.RenderOpen())
+        {
+            drawing.DrawRectangle(
+                new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(180, 80, 60)),
+                null,
+                new System.Windows.Rect(0, 0, 24, 24));
+        }
+        bitmap.Render(visual);
+
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        using var stream = new MemoryStream();
+        encoder.Save(stream);
+        return stream.ToArray();
+    }
+
+
+    [Fact]
+    public void Parse_AcceptsVCard4Base64DataUriPhoto()
+    {
+        var png = CreatePngBytes();
+        var dataUri = "data:image/png;base64," + Convert.ToBase64String(png);
+        var card = "BEGIN:VCARD\nVERSION:4.0\nFN:Data URI Photo\nPHOTO:" +
+                   dataUri + "\nEND:VCARD";
+
+        var contact = Assert.Single(_service.Parse(card).Contacts);
+        Assert.True(contact.HasPhoto);
+        Assert.NotNull(new ProfilePhotoService().DecodeBase64ToImage(contact.PhotoBase64));
+    }
+
     [Fact]
     public void Parse_SkipsCompletelyEmptyCardsAndReportsWarnings()
     {

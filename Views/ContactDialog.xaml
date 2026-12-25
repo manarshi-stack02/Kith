@@ -14,6 +14,126 @@
     <TextBlock x:Name="DialogTitleText" Grid.Row="0" Text="Add Contact"
                FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,16"/>
     <StackPanel Grid.Row="1">
+      <!-- PROFILE PHOTO -->
+      <Grid Margin="0,0,0,14">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <Grid x:Name="PhotoAvatarDropTarget"
+              Width="64"
+              Height="64"
+              AllowDrop="True"
+              Cursor="Hand"
+              ToolTip="Click or drop a photo to update"
+              ClipToBounds="True"
+              MouseLeftButtonUp="PhotoAvatar_MouseLeftButtonUp"
+              DragEnter="PhotoAvatar_DragEnter"
+              DragOver="PhotoAvatar_DragOver"
+              DragLeave="PhotoAvatar_DragLeave"
+              Drop="PhotoAvatar_Drop">
+          <Grid.Clip>
+            <EllipseGeometry Center="32,32" RadiusX="32" RadiusY="32"/>
+          </Grid.Clip>
+          <Ellipse Fill="{DynamicResource AccentSoftBg}"/>
+          <Ellipse x:Name="PhotoAvatarPicture"
+                   Fill="{DynamicResource AccentSoftBg}"
+                   RenderOptions.BitmapScalingMode="HighQuality"
+                   Visibility="Collapsed"/>
+          <TextBlock x:Name="PhotoInitialsText"
+                     Text="?"
+                     FontSize="21"
+                     FontWeight="Bold"
+                     Foreground="{DynamicResource AccentBrush}"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center"/>
+          <Ellipse x:Name="PhotoAvatarScrim"
+                   Fill="#8C161311"
+                   IsHitTestVisible="False"
+                   Opacity="0"/>
+          <Path x:Name="PhotoAvatarCamera"
+                Data="M3,8 C3,7 4,6 5,6 H8 L10,4 H14 L16,6 H19 C20,6 21,7 21,8 V18 C21,19 20,20 19,20 H5 C4,20 3,19 3,18 Z M12,9 A3,3 0 1 0 12,15 A3,3 0 1 0 12,9"
+                Fill="#FFFFFF"
+                Stretch="Uniform"
+                Width="26"
+                Height="26"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                IsHitTestVisible="False"
+                Opacity="0"/>
+          <Ellipse x:Name="PhotoAvatarDragRing"
+                   Stroke="{DynamicResource AccentBrush}"
+                   StrokeThickness="2"
+                   IsHitTestVisible="False"
+                   Opacity="0"/>
+          <Grid.Triggers>
+            <EventTrigger RoutedEvent="Mouse.MouseEnter">
+              <BeginStoryboard>
+                <Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="PhotoAvatarScrim"
+                                   Storyboard.TargetProperty="Opacity"
+                                   To="1" Duration="0:0:0.15"/>
+                  <DoubleAnimation Storyboard.TargetName="PhotoAvatarCamera"
+                                   Storyboard.TargetProperty="Opacity"
+                                   To="1" Duration="0:0:0.15"/>
+                </Storyboard>
+              </BeginStoryboard>
+            </EventTrigger>
+            <EventTrigger RoutedEvent="Mouse.MouseLeave">
+              <BeginStoryboard>
+                <Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="PhotoAvatarScrim"
+                                   Storyboard.TargetProperty="Opacity"
+                                   To="0" Duration="0:0:0.15"/>
+                  <DoubleAnimation Storyboard.TargetName="PhotoAvatarCamera"
+                                   Storyboard.TargetProperty="Opacity"
+                                   To="0" Duration="0:0:0.15"/>
+                </Storyboard>
+              </BeginStoryboard>
+            </EventTrigger>
+          </Grid.Triggers>
+        </Grid>
+
+        <StackPanel Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Margin="12,0,8,0">
+          <TextBlock Text="Profile photo"
+                     FontSize="13"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextPrimary}"/>
+          <TextBlock Text="Click or drop a photo — auto-cropped for Excel"
+                     FontSize="10.5"
+                     TextWrapping="Wrap"
+                     Foreground="{DynamicResource TextMuted}"
+                     Margin="0,4,0,0"/>
+          <TextBlock x:Name="PhotoFeedback"
+                     FontSize="10.5"
+                     TextWrapping="Wrap"
+                     Foreground="{DynamicResource DangerBrush}"
+                     Margin="0,3,0,0"
+                     Visibility="Collapsed"/>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2"
+                    VerticalAlignment="Center">
+          <Button Content="Upload Photo..."
+                  Style="{StaticResource SecondaryButton}"
+                  Padding="10,5"
+                  FontSize="11.5"
+                  Click="UploadPhotoButton_Click"/>
+          <Button x:Name="RemovePhotoButton"
+                  Content="Remove"
+                  Style="{StaticResource DangerButton}"
+                  Padding="10,5"
+                  FontSize="11.5"
+                  Margin="0,5,0,0"
+                  Visibility="Collapsed"
+                  Click="RemovePhotoButton_Click"/>
+        </StackPanel>
+      </Grid>
+
       <TextBlock Text="Full Name *" Style="{StaticResource FieldLabel}"/>
       <TextBox x:Name="FullNameBox" Style="{StaticResource RoundedTextBox}" Margin="0,0,0,12"/>
       <Grid Margin="0,0,0,12">

@@ -86,6 +86,29 @@ public sealed class ContactImportPlan
             .Select(contact => contact.Clone())
             .ToList();
 
+        if (policy == DuplicateImportPolicy.SkipPossibleDuplicates)
+        {
+            // A skipped duplicate may still contribute a profile photo when
+            // the saved contact does not have one. Never overwrite an existing
+            // image with an empty or competing incoming value.
+            foreach (var duplicate in _possibleDuplicates)
+            {
+                if (string.IsNullOrWhiteSpace(duplicate.ImportedContact.PhotoBase64))
+                    continue;
+
+                foreach (var match in duplicate.Matches)
+                {
+                    var stored = merged.FirstOrDefault(contact =>
+                        string.Equals(
+                            contact.Id,
+                            match.ExistingContact.Id,
+                            StringComparison.Ordinal));
+                    if (stored is not null && string.IsNullOrWhiteSpace(stored.PhotoBase64))
+                        stored.PhotoBase64 = duplicate.ImportedContact.PhotoBase64;
+                }
+            }
+        }
+
         merged.AddRange(GetContactsToImport(policy));
         return merged;
     }
@@ -162,6 +185,13 @@ public sealed class ContactStoreService
             return null;
 
         var replacement = updatedContact.Clone();
+
+        // Preserve a stored photo when an edit/import supplies no replacement;
+        // an incoming photo is adopted when the existing contact has none.
+        var original = workingCopy[index];
+        if (string.IsNullOrWhiteSpace(replacement.PhotoBase64))
+            replacement.PhotoBase64 = original.PhotoBase64;
+
         replacement.LastUpdated = timestamp ?? DateTime.Now;
         workingCopy[index] = replacement;
 

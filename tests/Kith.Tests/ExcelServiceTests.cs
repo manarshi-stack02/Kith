@@ -34,6 +34,8 @@ public sealed class ExcelServiceTests : IDisposable
         Assert.Equal("ID", sheet.Cell(1, 1).GetString());
         Assert.Equal("FullName", sheet.Cell(1, 2).GetString());
         Assert.Equal("LastUpdated", sheet.Cell(1, 10).GetString());
+        Assert.Equal("PhotoBase64", sheet.Cell(1, 11).GetString());
+        Assert.True(sheet.Column(11).IsHidden);
     }
 
     [Fact]
@@ -144,6 +146,74 @@ public sealed class ExcelServiceTests : IDisposable
         Assert.Contains("Unable to read the Excel file", exception.Message);
     }
 
+    [Fact]
+    public void SaveAll_StoresPhotoBase64InHiddenTextColumnAndLoadsItBack()
+    {
+        var path = Path.Combine(_directory, "Photo.xlsx");
+        var photo = Convert.ToBase64String(Enumerable.Range(0, 256).Select(i => (byte)i).ToArray());
+        var contact = new Contact
+        {
+            Id = "PHOTO-1",
+            FullName = "Photo Person",
+            PhotoBase64 = photo
+        };
+
+        _service.SaveAll(path, [contact]);
+
+        var loaded = Assert.Single(_service.LoadContacts(path));
+        Assert.Equal(photo, loaded.PhotoBase64);
+
+        using var workbook = new XLWorkbook(path);
+        var sheet = workbook.Worksheet(ExcelService.SheetName);
+        Assert.Equal("PhotoBase64", sheet.Cell(1, 11).GetString());
+        Assert.Equal(photo, sheet.Cell(2, 11).GetString());
+        Assert.True(sheet.Column(11).IsHidden);
+        Assert.Equal("@", sheet.Column(11).Style.NumberFormat.Format);
+        Assert.False(sheet.Column(11).Style.Alignment.WrapText);
+        Assert.Equal(14d, sheet.Column(11).Width, precision: 0);
+    }
+
+    [Fact]
+    public void LoadContacts_LegacyWorkbookWithoutPhotoColumnLoadsEmptyPhoto()
+    {
+        var path = Path.Combine(_directory, "LegacyNoPhoto.xlsx");
+        using (var workbook = new XLWorkbook())
+        {
+            var sheet = workbook.Worksheets.Add(ExcelService.SheetName);
+            var legacyHeaders = new[]
+            {
+                "ID", "FullName", "PhonePrimary", "PhoneSecondary", "Email",
+                "Category", "Company", "Address", "Notes", "LastUpdated"
+            };
+
+            for (var column = 0; column < legacyHeaders.Length; column++)
+                sheet.Cell(1, column + 1).Value = legacyHeaders[column];
+
+            WriteRow(sheet, 2, "LEGACY-1", "Legacy Person", "9000000001");
+            workbook.SaveAs(path);
+        }
+
+        var contact = Assert.Single(_service.LoadContacts(path));
+        Assert.Equal(string.Empty, contact.PhotoBase64);
+        Assert.False(contact.HasPhoto);
+    }
+
+    [Fact]
+    public void SaveAll_RejectsPhotoAboveExcelCellTextLimitClearly()
+    {
+        var path = Path.Combine(_directory, "OversizedPhoto.xlsx");
+        var contact = new Contact
+        {
+            FullName = "Oversized Person",
+            PhotoBase64 = new string('A', 32_768)
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => _service.SaveAll(path, [contact]));
+
+        Assert.Contains("profile photo", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_directory))
@@ -157,7 +227,7 @@ public sealed class ExcelServiceTests : IDisposable
         var headers = new[]
         {
             "ID", "FullName", "PhonePrimary", "PhoneSecondary", "Email",
-            "Category", "Company", "Address", "Notes", "LastUpdated"
+            "Category", "Company", "Address", "Notes", "LastUpdated", "PhotoBase64"
         };
 
         for (var column = 0; column < headers.Length; column++)
@@ -189,5 +259,6 @@ public sealed class ExcelServiceTests : IDisposable
         Assert.Equal(expected.Address, actual.Address);
         Assert.Equal(expected.Notes, actual.Notes);
         Assert.Equal(expected.LastUpdated, actual.LastUpdated);
+        Assert.Equal(expected.PhotoBase64, actual.PhotoBase64);
     }
 }

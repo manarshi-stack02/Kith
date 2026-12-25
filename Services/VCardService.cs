@@ -18,11 +18,16 @@ public sealed class VCardService
 {
     private const int QrPayloadBudgetBytes = 750;
     private static readonly UTF8Encoding Utf8WithoutBom = new(false);
+    private static readonly ProfilePhotoService PhotoService = new();
 
     public string SerializeContact(Contact contact)
     {
         ArgumentNullException.ThrowIfNull(contact);
+        return SerializeContact(contact, includePhoto: true);
+    }
 
+    private string SerializeContact(Contact contact, bool includePhoto)
+    {
         var lines = new List<string> { "BEGIN:VCARD", "VERSION:3.0" };
 
         AddTextLine(lines, "UID", contact.Id);
@@ -54,13 +59,16 @@ public sealed class VCardService
         AddTextLine(lines, "CATEGORIES", contact.Category);
         AddTextLine(lines, "NOTE", contact.Notes);
 
+        if (includePhoto && contact.HasPhoto)
+            lines.Add($"PHOTO;ENCODING=b;TYPE=JPEG:{contact.PhotoBase64}");
+
         lines.Add(
             "REV:" + contact.LastUpdated.ToUniversalTime().ToString(
                 "yyyy-MM-dd'T'HH:mm:ss'Z'",
                 CultureInfo.InvariantCulture));
 
         lines.Add("END:VCARD");
-        return string.Join("\r\n", lines);
+        return string.Join("\r\n", lines.Select(FoldLine));
     }
 
     public string SerializeContacts(IEnumerable<Contact> contacts)
@@ -118,7 +126,7 @@ public sealed class VCardService
         ArgumentNullException.ThrowIfNull(contact);
 
         var compact = contact.Clone();
-        var fullPayload = SerializeContact(compact);
+        var fullPayload = SerializeContact(compact, includePhoto: false);
         if (Encoding.UTF8.GetByteCount(fullPayload) <= QrPayloadBudgetBytes)
             return fullPayload;
 
@@ -133,7 +141,7 @@ public sealed class VCardService
         if (!string.IsNullOrWhiteSpace(contact.Notes))
         {
             compact.Notes = contact.Notes;
-            if (Encoding.UTF8.GetByteCount(SerializeContact(compact)) > QrPayloadBudgetBytes)
+            if (Encoding.UTF8.GetByteCount(SerializeContact(compact, includePhoto: false)) > QrPayloadBudgetBytes)
             {
                 var runes = contact.Notes.EnumerateRunes()
                     .Select(rune => rune.ToString())
@@ -146,7 +154,7 @@ public sealed class VCardService
                 {
                     var middle = low + ((high - low) / 2);
                     compact.Notes = string.Concat(runes.Take(middle));
-                    if (Encoding.UTF8.GetByteCount(SerializeContact(compact)) <= QrPayloadBudgetBytes)
+                    if (Encoding.UTF8.GetByteCount(SerializeContact(compact, includePhoto: false)) <= QrPayloadBudgetBytes)
                     {
                         best = middle;
                         low = middle + 1;
@@ -163,7 +171,7 @@ public sealed class VCardService
             }
         }
 
-        return SerializeContact(compact);
+        return SerializeContact(compact, includePhoto: false);
     }
 
     private static void TrimCoreFieldsToBudget(Contact contact)
@@ -205,7 +213,7 @@ public sealed class VCardService
     }
 
     private static string SerializeForBudget(Contact contact) =>
-        new VCardService().SerializeContact(contact);
+        new VCardService().SerializeContact(contact, includePhoto: false);
 
     public VCardImportResult ImportFromFile(string filePath)
     {
@@ -368,6 +376,45 @@ public sealed class VCardService
                 string.Join(", ", phoneNumbers.Skip(2)));
         }
 
+        var photoBase64 = string.Empty;
+        var photoProperty = properties.FirstOrDefault(p =>
+            p.Name.Equals("PHOTO", StringComparison.OrdinalIgnoreCase));
+        if (photoProperty is not null)
+        {
+            try
+            {
+                var encodedPhoto = DecodeRawValue(photoProperty).Trim();
+                var hasBase64Encoding =
+                    photoProperty.Parameters.TryGetValue("ENCODING", out var photoEncoding) &&
+                    (photoEncoding.Equals("b", StringComparison.OrdinalIgnoreCase) ||
+                     photoEncoding.Equals("BASE64", StringComparison.OrdinalIgnoreCase));
+
+                if (encodedPhoto.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                {
+                    var comma = encodedPhoto.IndexOf(',');
+                    if (comma < 0 ||
+                        !encodedPhoto[..comma].Contains(";base64", StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new FormatException("The vCard photo data URI is not base64 encoded.");
+                    }
+
+                    encodedPhoto = encodedPhoto[(comma + 1)..];
+                    hasBase64Encoding = true;
+                }
+
+                if (hasBase64Encoding)
+                {
+                    var photoBytes = Convert.FromBase64String(encodedPhoto);
+                    photoBase64 = PhotoService.ProcessImageBytesToBase64(photoBytes);
+                }
+            }
+            catch
+            {
+                // Contact text remains useful even when an optional photo is invalid.
+                photoBase64 = string.Empty;
+            }
+        }
+
         var id = FirstValue("UID");
         var lastUpdated = ParseRevision(FirstValue("REV"));
 
@@ -378,7 +425,8 @@ public sealed class VCardService
             string.IsNullOrWhiteSpace(company) &&
             string.IsNullOrWhiteSpace(address) &&
             string.IsNullOrWhiteSpace(category) &&
-            notes.Count == 0;
+            notes.Count == 0 &&
+            string.IsNullOrWhiteSpace(photoBase64);
 
         if (isEmpty)
             return null;
@@ -394,8 +442,30 @@ public sealed class VCardService
             Address = address,
             Category = category,
             Notes = string.Join(Environment.NewLine, notes),
-            LastUpdated = lastUpdated
+            LastUpdated = lastUpdated,
+            PhotoBase64 = photoBase64
         };
+    }
+
+    private static string FoldLine(string line)
+    {
+        var builder = new StringBuilder(line.Length + 16);
+        var bytesOnLine = 0;
+
+        foreach (var rune in line.EnumerateRunes())
+        {
+            var runeBytes = rune.Utf8SequenceLength;
+            if (bytesOnLine + runeBytes > 75)
+            {
+                builder.Append("\r\n ");
+                bytesOnLine = 1; // The leading continuation space is one octet.
+            }
+
+            builder.Append(rune.ToString());
+            bytesOnLine += runeBytes;
+        }
+
+        return builder.ToString();
     }
 
     private static bool TryParseProperty(string line, out VCardProperty property)

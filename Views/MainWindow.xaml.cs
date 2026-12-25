@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     private readonly CsvService _csvService = new();
     private readonly VCardService _vCardService = new();
     private readonly QrCodeService _qrCodeService = new();
+    private readonly ProfilePhotoService _photoService = new();
     private readonly DuplicateService _duplicateService = new();
     private readonly ContactFilterService _contactFilterService = new();
     private readonly ContactStoreService _contactStoreService;
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<Contact> _filteredContacts = new();
 
     private TrayIconService _trayIconService = null!;
+    private SettingsDialog? _settingsDialog;
     private QuickSearchWindow? _quickSearchWindow;
     private List<Contact> _allContacts = new();
 
@@ -74,6 +76,51 @@ public partial class MainWindow : Window
 
         Loaded += MainWindow_Loaded;
         SourceInitialized += MainWindow_SourceInitialized;
+    }
+
+    private void BtnSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SettingsDialog(_currentDbPath) { Owner = this };
+        _settingsDialog = dialog;
+
+        dialog.OpenDatabaseRequested += (_, _) =>
+        {
+            BtnOpenDb_Click(this, new RoutedEventArgs());
+            dialog.UpdateDatabasePath(_currentDbPath);
+        };
+        dialog.NewDatabaseRequested += (_, _) =>
+        {
+            BtnNewDb_Click(this, new RoutedEventArgs());
+            dialog.UpdateDatabasePath(_currentDbPath);
+        };
+        dialog.RefreshRequested += (_, _) =>
+        {
+            BtnRefresh_Click(this, new RoutedEventArgs());
+            dialog.UpdateDatabasePath(_currentDbPath);
+        };
+        dialog.ImportCsvRequested += (_, _) => BtnImportCsv_Click(this, new RoutedEventArgs());
+        dialog.ExportCsvRequested += (_, _) => BtnExportCsv_Click(this, new RoutedEventArgs());
+        dialog.ImportVCardRequested += (_, _) => BtnImportVCard_Click(this, new RoutedEventArgs());
+        dialog.ExportVCardRequested += (_, _) => BtnExportVCard_Click(this, new RoutedEventArgs());
+        dialog.OpenFolderRequested += (_, _) => BtnOpenFolder_Click(this, new RoutedEventArgs());
+
+        try
+        {
+            dialog.ShowDialog();
+        }
+        finally
+        {
+            _settingsDialog = null;
+        }
+    }
+
+    private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.F5)
+            return;
+
+        e.Handled = true;
+        BtnRefresh_Click(this, new RoutedEventArgs());
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -123,7 +170,7 @@ public partial class MainWindow : Window
     private void UpdateDbPathLabels()
     {
         DbFileNameText.Text = Path.GetFileName(_currentDbPath);
-        DbPathText.Text = _currentDbPath;
+        _settingsDialog?.UpdateDatabasePath(_currentDbPath);
     }
 
     private void RefreshCategoryOptions()
@@ -205,6 +252,24 @@ public partial class MainWindow : Window
         DetailPanel.Visibility = Visibility.Visible;
 
         AvatarText.Text = contact.Initials;
+        if (contact.PhotoImage is BitmapSource detailPhoto)
+        {
+            DetailAvatarPicture.Fill = new ImageBrush(detailPhoto)
+            {
+                Stretch = Stretch.UniformToFill
+            };
+            DetailAvatarPicture.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            DetailAvatarPicture.SetResourceReference(
+                System.Windows.Shapes.Shape.FillProperty,
+                "AccentSoftBg");
+            DetailAvatarPicture.Visibility = Visibility.Collapsed;
+        }
+        AvatarText.Visibility = contact.PhotoImage is null
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         DetailNameText.Text = contact.FullName;
 
         SetSectionVisibility(
@@ -522,7 +587,7 @@ public partial class MainWindow : Window
             InitialDirectory = Path.GetDirectoryName(_currentDbPath)
         };
 
-        if (dialog.ShowDialog(this) != true)
+        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
             return;
 
         try
@@ -552,7 +617,7 @@ public partial class MainWindow : Window
             InitialDirectory = Path.GetDirectoryName(_currentDbPath)
         };
 
-        if (dialog.ShowDialog(this) != true)
+        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
             return;
 
         try
@@ -635,7 +700,7 @@ public partial class MainWindow : Window
             FileName = Path.GetFileNameWithoutExtension(_currentDbPath) + ".csv"
         };
 
-        if (dialog.ShowDialog(this) != true)
+        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
             return;
 
         try
@@ -652,7 +717,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"CSV export failed: {ex.Message}", true);
-            MessageBox.Show(this, ex.Message, "CSV Export Failed",
+            MessageBox.Show(_settingsDialog ?? this, ex.Message, "CSV Export Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -668,7 +733,7 @@ public partial class MainWindow : Window
             FileName = Path.GetFileNameWithoutExtension(_currentDbPath) + ".vcf"
         };
 
-        if (dialog.ShowDialog(this) != true)
+        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
             return;
 
         try
@@ -685,7 +750,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"vCard export failed: {ex.Message}", true);
-            MessageBox.Show(this, ex.Message, "vCard Export Failed",
+            MessageBox.Show(_settingsDialog ?? this, ex.Message, "vCard Export Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -702,7 +767,7 @@ public partial class MainWindow : Window
             Multiselect = false
         };
 
-        if (dialog.ShowDialog(this) != true)
+        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
             return;
 
         try
@@ -727,7 +792,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"CSV import failed: {ex.Message}", true);
-            MessageBox.Show(this, ex.Message, "CSV Import Failed",
+            MessageBox.Show(_settingsDialog ?? this, ex.Message, "CSV Import Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -744,7 +809,7 @@ public partial class MainWindow : Window
             Multiselect = false
         };
 
-        if (dialog.ShowDialog(this) != true)
+        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
             return;
 
         try
@@ -762,7 +827,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"vCard import failed: {ex.Message}", true);
-            MessageBox.Show(this, ex.Message, "vCard Import Failed",
+            MessageBox.Show(_settingsDialog ?? this, ex.Message, "vCard Import Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -780,7 +845,7 @@ public partial class MainWindow : Window
                 : "No valid contacts were found in the selected file.\n\n" +
                   string.Join("\n", details);
 
-            MessageBox.Show(this, message, $"{sourceLabel} Import",
+            MessageBox.Show(_settingsDialog ?? this, message, $"{sourceLabel} Import",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             SetStatus($"No contacts imported from {sourceLabel}.");
             return;
@@ -792,7 +857,7 @@ public partial class MainWindow : Window
             filePath,
             details)
         {
-            Owner = this
+            Owner = _settingsDialog ?? this
         };
 
         if (review.ShowDialog() != true ||
@@ -854,7 +919,7 @@ public partial class MainWindow : Window
             FileName = $"{SanitizeFileName(contact.FullName)}.vcf"
         };
 
-        if (dialog.ShowDialog(this) != true)
+        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
             return;
 
         try
@@ -865,7 +930,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"vCard export failed: {ex.Message}", true);
-            MessageBox.Show(this, ex.Message, "vCard Export Failed",
+            MessageBox.Show(_settingsDialog ?? this, ex.Message, "vCard Export Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -889,6 +954,114 @@ public partial class MainWindow : Window
         foreach (var invalid in Path.GetInvalidFileNameChars())
             name = name.Replace(invalid, '_');
         return string.IsNullOrWhiteSpace(name) ? "Contact" : name;
+    }
+
+    private void DetailAvatar_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        UploadPhotoForSelectedContact();
+    }
+
+    private void UploadPhotoForSelectedContact()
+    {
+        if (ContactsListView.SelectedItem is not Contact selected ||
+            !ConfirmPendingExternalChange())
+        {
+            return;
+        }
+
+        var dialog = new OpenFileDialog
+        {
+            Title = "Choose a contact photo",
+            Filter = "Image files (*.jpg;*.jpeg;*.png;*.webp;*.bmp)|*.jpg;*.jpeg;*.png;*.webp;*.bmp",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(_settingsDialog ?? this) == true)
+            SavePhotoForContact(selected, dialog.FileName);
+    }
+
+    private void SavePhotoForContact(Contact selected, string imagePath)
+    {
+        if (!ConfirmPendingExternalChange())
+            return;
+
+        try
+        {
+            var updated = selected.Clone();
+            updated.PhotoBase64 = _photoService.ProcessImageFileToBase64(imagePath);
+
+            var mutation = _contactStoreService.PrepareUpdate(
+                _allContacts,
+                selected.Id,
+                updated);
+
+            if (mutation is null)
+                return;
+
+            SaveWorkingCopy(
+                mutation.Contacts.ToList(),
+                selected.Id,
+                $"Updated profile photo for {selected.FullName}.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Could not update profile photo: {ex.Message}", true);
+        }
+    }
+
+    private string? GetDroppedProfilePhoto(DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop))
+            return null;
+
+        return _photoService.TryGetFirstSupportedImagePath(
+            e.Data.GetData(DataFormats.FileDrop) as string[]);
+    }
+
+    private void DetailAvatar_DragEnter(object sender, DragEventArgs e) =>
+        HandleDetailAvatarDragOver(e);
+
+    private void DetailAvatar_DragOver(object sender, DragEventArgs e) =>
+        HandleDetailAvatarDragOver(e);
+
+    private void HandleDetailAvatarDragOver(DragEventArgs e)
+    {
+        var valid = GetDroppedProfilePhoto(e) is not null &&
+                    ContactsListView.SelectedItem is Contact;
+        e.Effects = valid ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+
+        DetailAvatarScrim.Opacity = valid ? 1 : 0;
+        DetailAvatarCamera.Opacity = valid ? 1 : 0;
+        DetailAvatarDragRing.Opacity = valid ? 1 : 0;
+    }
+
+    private void DetailAvatar_DragLeave(object sender, DragEventArgs e)
+    {
+        DetailAvatarDragRing.Opacity = 0;
+        DetailAvatarScrim.Opacity = 0;
+        DetailAvatarCamera.Opacity = 0;
+    }
+
+    private void DetailAvatar_Drop(object sender, DragEventArgs e)
+    {
+        var selected = ContactsListView.SelectedItem as Contact;
+        var path = GetDroppedProfilePhoto(e);
+        var valid = selected is not null && path is not null;
+
+        e.Handled = true;
+        e.Effects = valid ? DragDropEffects.Copy : DragDropEffects.None;
+        DetailAvatarDragRing.Opacity = 0;
+        DetailAvatarScrim.Opacity = 0;
+        DetailAvatarCamera.Opacity = 0;
+
+        if (!valid || selected is null || path is null)
+            return;
+
+        if (ConfirmPendingExternalChange())
+            SavePhotoForContact(selected, path);
     }
 
     // ============================================================

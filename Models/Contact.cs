@@ -1,9 +1,16 @@
 using System.Globalization;
+using System.Windows.Media.Imaging;
+using Kith.Services;
 
 namespace Kith.Models;
 
 public class Contact
 {
+    private static readonly ProfilePhotoService PhotoService = new();
+    private string _photoBase64 = string.Empty;
+    private BitmapSource? _photoImage;
+    private bool _photoImageDecoded;
+
     public string Id { get; set; } = string.Empty;
     public string FullName { get; set; } = string.Empty;
     public string PhonePrimary { get; set; } = string.Empty;
@@ -14,6 +21,43 @@ public class Contact
     public string Address { get; set; } = string.Empty;
     public string Notes { get; set; } = string.Empty;
     public DateTime LastUpdated { get; set; } = DateTime.Now;
+
+    public string PhotoBase64
+    {
+        get => _photoBase64;
+        set
+        {
+            var normalized = value ?? string.Empty;
+            if (string.Equals(_photoBase64, normalized, StringComparison.Ordinal))
+                return;
+
+            _photoBase64 = normalized;
+            _photoImage = null;
+            _photoImageDecoded = false;
+        }
+    }
+
+    public bool HasPhoto => !string.IsNullOrWhiteSpace(PhotoBase64);
+
+    public bool HasDisplayPhoto => PhotoImage is not null;
+
+    /// <summary>
+    /// Decoded lazily once per PhotoBase64 value, avoiding repeated Base64
+    /// decoding while the contact list scrolls or redraws.
+    /// </summary>
+    public BitmapSource? PhotoImage
+    {
+        get
+        {
+            if (!_photoImageDecoded)
+            {
+                _photoImage = PhotoService.DecodeBase64ToImage(PhotoBase64);
+                _photoImageDecoded = true;
+            }
+
+            return _photoImage;
+        }
+    }
 
     public string Initials
     {
@@ -33,6 +77,7 @@ public class Contact
     {
         Id = Id, FullName = FullName, PhonePrimary = PhonePrimary,
         PhoneSecondary = PhoneSecondary, Email = Email, Category = Category,
-        Company = Company, Address = Address, Notes = Notes, LastUpdated = LastUpdated
+        Company = Company, Address = Address, Notes = Notes, LastUpdated = LastUpdated,
+        PhotoBase64 = PhotoBase64
     };
 }

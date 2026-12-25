@@ -196,6 +196,40 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal("IN", service.DefaultIsdIso2);
     }
 
+
+    [Theory]
+    [InlineData(ContactShareFormat.FormattedCard)]
+    [InlineData(ContactShareFormat.NameAndPhone)]
+    [InlineData(ContactShareFormat.CompactOneLiner)]
+    [InlineData(ContactShareFormat.FullDetails)]
+    public void LastShareFormat_RoundTripsThroughSettingsJson(ContactShareFormat format)
+    {
+        var service = CreateService();
+        service.LastShareFormat = format;
+
+        var reloaded = CreateService();
+        Assert.Equal(format, reloaded.LastShareFormat);
+
+        using var settings = JsonDocument.Parse(File.ReadAllText(_settingsPath));
+        Assert.Equal(format.ToString(),
+            settings.RootElement.GetProperty("LastShareFormat").GetString());
+    }
+
+    [Fact]
+    public void LastShareFormat_DefaultsAndFallsBackToFormattedCard()
+    {
+        var service = CreateService();
+        Assert.Equal(ContactShareFormat.FormattedCard, service.LastShareFormat);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
+        File.WriteAllText(
+            _settingsPath,
+            """{"LastShareFormat":"NotAFormat","Theme":"WarmPaper"}""");
+
+        var reloaded = CreateService();
+        Assert.Equal(ContactShareFormat.FormattedCard, reloaded.LastShareFormat);
+    }
+
     private SettingsService CreateService()
     {
         return new SettingsService(

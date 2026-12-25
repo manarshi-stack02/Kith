@@ -7,16 +7,17 @@ using Kith.Services;
 namespace Kith.Views;
 
 /// <summary>
-/// A view-only settings surface. Database and import/export operations are
-/// delegated to MainWindow through events. Shared settings are persisted
-/// immediately so ContactDialog sees changes made here.
+/// Reusable in-window settings surface. The host owns layout and presentation;
+/// this control raises requests for workbook and import/export operations.
 /// </summary>
-public partial class SettingsDialog : Window
+public partial class SettingsPanel : UserControl
 {
-    private readonly SettingsService _settingsService;
+    private SettingsService? _settingsService;
     private readonly IsdCodeService _isdCodeService = new();
     private bool _isFilteringIsd;
+    private bool _isInitialised;
 
+    public event EventHandler? CloseRequested;
     public event EventHandler? OpenFolderRequested;
     public event EventHandler? OpenDatabaseRequested;
     public event EventHandler? NewDatabaseRequested;
@@ -27,22 +28,25 @@ public partial class SettingsDialog : Window
     public event EventHandler? ExportVCardRequested;
     public event EventHandler? NormalizePhoneNumbersRequested;
 
-    public SettingsDialog(string databasePath, SettingsService settingsService)
+    public SettingsPanel()
+    {
+        InitializeComponent();
+    }
+
+    public void Initialize(SettingsService settingsService, string databasePath)
     {
         ArgumentNullException.ThrowIfNull(settingsService);
-
-        InitializeComponent();
         _settingsService = settingsService;
-        ((App)Application.Current).ThemeService.ApplyWindowTitleBar(this);
 
         DefaultIsdCombo.ItemsSource = _isdCodeService.AllCodes;
-        ConfigureIsdSearch();
         DefaultIsdCombo.SelectedItem =
             _isdCodeService.FindByIso2(_settingsService.DefaultIsdIso2) ??
             _isdCodeService.DefaultEntry;
+        ConfigureIsdSearch();
 
         UpdateDatabasePath(databasePath);
         RefreshCustomCategories();
+        _isInitialised = true;
     }
 
     public void UpdateDatabasePath(string? databasePath)
@@ -51,6 +55,18 @@ public partial class SettingsDialog : Window
             ? "No workbook selected"
             : databasePath;
         DatabasePathText.ToolTip = DatabasePathText.Text;
+    }
+
+    public void RefreshCustomCategories()
+    {
+        if (_settingsService is null)
+            return;
+
+        var categories = _settingsService.CustomCategories;
+        CustomCategoriesItemsControl.ItemsSource = categories;
+        NoCustomCategoriesText.Visibility = categories.Count == 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void ConfigureIsdSearch()
@@ -90,35 +106,17 @@ public partial class SettingsDialog : Window
                     _isFilteringIsd = false;
                 }
             };
-
-            editor.PreviewKeyUp += (_, e) =>
-            {
-                if (e.Key is Key.Back or Key.Delete ||
-                    (e.Key >= Key.A && e.Key <= Key.Z) ||
-                    (e.Key >= Key.D0 && e.Key <= Key.D9) ||
-                    (e.Key >= Key.NumPad0 && e.Key <= Key.NumPad9))
-                {
-                    DefaultIsdCombo.IsDropDownOpen = true;
-                }
-            };
         };
-    }
-
-    private void RefreshCustomCategories()
-    {
-        var categories = _settingsService.CustomCategories;
-        CustomCategoriesItemsControl.ItemsSource = categories;
-        NoCustomCategoriesText.Visibility = categories.Count == 0
-            ? Visibility.Visible
-            : Visibility.Collapsed;
     }
 
     private void DefaultIsdCombo_SelectionChanged(
         object sender,
         SelectionChangedEventArgs e)
     {
-        if (!_isFilteringIsd &&
-            DefaultIsdCombo.SelectedItem is IsdCodeEntry selected)
+        if (_isInitialised &&
+            !_isFilteringIsd &&
+            DefaultIsdCombo.SelectedItem is IsdCodeEntry selected &&
+            _settingsService is not null)
         {
             _settingsService.DefaultIsdIso2 = selected.Iso2;
         }
@@ -138,23 +136,22 @@ public partial class SettingsDialog : Window
 
     private void AddCustomCategory()
     {
+        if (_settingsService is null)
+            return;
+
         var category = CategoryCatalogService.NormalizeCategoryName(
             NewCustomCategoryTextBox.Text);
 
         if (!CategoryCatalogService.IsValidCustomCategoryName(category))
         {
-            SetCategoryFeedback(
-                "Enter a category name of up to 60 characters.",
-                isError: true);
+            SetCategoryFeedback("Enter a category name of up to 60 characters.", true);
             NewCustomCategoryTextBox.Focus();
             return;
         }
 
         if (CategoryCatalogService.IsBuiltIn(category))
         {
-            SetCategoryFeedback(
-                "That category is already included in the built-in catalogue.",
-                isError: false);
+            SetCategoryFeedback("That category is already included in the built-in catalogue.", false);
             NewCustomCategoryTextBox.Clear();
             return;
         }
@@ -165,20 +162,23 @@ public partial class SettingsDialog : Window
         SetCategoryFeedback(
             added ? $"'{category}' was added."
                   : $"'{category}' is already in your custom categories.",
-            isError: !added);
+            !added);
     }
 
     private void RemoveCustomCategoryButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: string category })
+        if (_settingsService is null ||
+            sender is not Button { Tag: string category })
+        {
             return;
+        }
 
         if (_settingsService.RemoveCustomCategory(category))
         {
             RefreshCustomCategories();
             SetCategoryFeedback(
                 $"'{category}' was removed from custom categories. Existing contacts were not changed.",
-                isError: false);
+                false);
         }
     }
 
@@ -190,30 +190,25 @@ public partial class SettingsDialog : Window
         CategorySettingsFeedback.Visibility = Visibility.Visible;
     }
 
+    private void CloseButton_Click(object sender, RoutedEventArgs e) =>
+        CloseRequested?.Invoke(this, EventArgs.Empty);
+
     private void OpenFolderButton_Click(object sender, RoutedEventArgs e) =>
         OpenFolderRequested?.Invoke(this, EventArgs.Empty);
-
     private void OpenDatabaseButton_Click(object sender, RoutedEventArgs e) =>
         OpenDatabaseRequested?.Invoke(this, EventArgs.Empty);
-
     private void NewDatabaseButton_Click(object sender, RoutedEventArgs e) =>
         NewDatabaseRequested?.Invoke(this, EventArgs.Empty);
-
     private void RefreshButton_Click(object sender, RoutedEventArgs e) =>
         RefreshRequested?.Invoke(this, EventArgs.Empty);
-
     private void ImportCsvButton_Click(object sender, RoutedEventArgs e) =>
         ImportCsvRequested?.Invoke(this, EventArgs.Empty);
-
     private void ExportCsvButton_Click(object sender, RoutedEventArgs e) =>
         ExportCsvRequested?.Invoke(this, EventArgs.Empty);
-
     private void ImportVCardButton_Click(object sender, RoutedEventArgs e) =>
         ImportVCardRequested?.Invoke(this, EventArgs.Empty);
-
     private void ExportVCardButton_Click(object sender, RoutedEventArgs e) =>
         ExportVCardRequested?.Invoke(this, EventArgs.Empty);
-
     private void NormalizePhoneNumbersButton_Click(object sender, RoutedEventArgs e) =>
         NormalizePhoneNumbersRequested?.Invoke(this, EventArgs.Empty);
 }

@@ -1,4 +1,4 @@
-<Window x:Class="Kith.Views.ContactDialog"
+<Window x:Class="Kith.Views.ContactDialog" ShowInTaskbar="False"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Contact"
@@ -134,7 +134,7 @@
 
         <StackPanel Grid.Column="2"
                     VerticalAlignment="Center">
-          <Button Content="Upload Photo..."
+          <Button Content="Upload Photo" Padding="12,6"
                   Style="{StaticResource SecondaryButton}"
                   Padding="10,5"
                   FontSize="11.5"
@@ -170,6 +170,7 @@
                        Foreground="{DynamicResource TextMuted}"
                        Margin="0,0,0,4"/>
             <ComboBox x:Name="PrimaryIsdCombo"
+                      Tag="WideDropDown"
                       Width="210"
                       Height="36"
                       IsEditable="True"
@@ -208,6 +209,7 @@
                        Foreground="{DynamicResource TextMuted}"
                        Margin="0,0,0,4"/>
             <ComboBox x:Name="SecondaryIsdCombo"
+                      Tag="WideDropDown"
                       Width="210"
                       Height="36"
                       IsEditable="True"

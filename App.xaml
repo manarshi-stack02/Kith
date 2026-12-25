@@ -174,10 +174,17 @@
                        Focusable="False" PopupAnimation="Fade"
                        IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}"
                        PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}">
-                  <Border Background="{DynamicResource SurfaceBg}" BorderBrush="{DynamicResource BorderStrong}"
+                  <Border x:Name="ComboPopupBorder"
+                          Background="{DynamicResource SurfaceBg}"
+                          BorderBrush="{DynamicResource BorderStrong}"
                           BorderThickness="1" CornerRadius="8" Padding="4"
                           MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
-                    <ScrollViewer MaxHeight="280" CanContentScroll="True"
+                    <Border.Effect>
+                      <DropShadowEffect Color="#000000" BlurRadius="12" ShadowDepth="2" Opacity="0.18"/>
+                    </Border.Effect>
+                    <ScrollViewer MaxHeight="280"
+                                  Background="{DynamicResource SurfaceBg}"
+                                  CanContentScroll="True"
                                   VerticalScrollBarVisibility="Auto">
                       <ItemsPresenter/>
                     </ScrollViewer>
@@ -188,6 +195,9 @@
                 <Trigger Property="IsEditable" Value="True">
                   <Setter TargetName="ContentSite" Property="Visibility" Value="Hidden"/>
                   <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
+                </Trigger>
+                <Trigger Property="Tag" Value="WideDropDown">
+                  <Setter TargetName="ComboPopupBorder" Property="MinWidth" Value="290"/>
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
                   <Setter TargetName="DropDownToggle" Property="Opacity" Value="0.5"/>
@@ -225,6 +235,32 @@
             </ControlTemplate>
           </Setter.Value>
         </Setter>
+      </Style>
+
+      <Style TargetType="{x:Type ContextMenu}">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBg}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="4"/>
+        <Setter Property="HasDropShadow" Value="True"/>
+      </Style>
+
+      <Style TargetType="{x:Type MenuItem}">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBg}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+        <Setter Property="Padding" Value="10,7"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Style.Triggers>
+          <Trigger Property="IsHighlighted" Value="True">
+            <Setter Property="Background" Value="{DynamicResource ControlHoverBg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+          </Trigger>
+          <Trigger Property="IsEnabled" Value="False">
+            <Setter Property="Opacity" Value="0.45"/>
+          </Trigger>
+        </Style.Triggers>
       </Style>
 
       <Style TargetType="{x:Type CheckBox}">

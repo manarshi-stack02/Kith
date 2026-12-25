@@ -13,6 +13,7 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -178,8 +179,44 @@
             </Grid>
         </Border>
 
+        <!-- EXTERNAL WORKBOOK CHANGE BANNER -->
+        <Border x:Name="ExternalChangeBanner"
+                Grid.Row="1"
+                Margin="16,8,16,0"
+                Padding="12,9"
+                Background="#FEF7E6"
+                BorderBrush="#E59F39"
+                BorderThickness="1"
+                CornerRadius="7"
+                Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           Text="This Excel workbook was updated outside Kith. Reload to see the latest contacts."
+                           Foreground="#2C211B"
+                           FontSize="12.5"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"/>
+                <Button Grid.Column="1"
+                        Content="Reload Now"
+                        Style="{StaticResource PrimaryButton}"
+                        Margin="10,0,6,0"
+                        Padding="10,5"
+                        Click="BtnReloadExternalChanges_Click"/>
+                <Button Grid.Column="2"
+                        Content="Dismiss"
+                        Style="{StaticResource SecondaryButton}"
+                        Padding="10,5"
+                        Click="BtnDismissExternalChange_Click"/>
+            </Grid>
+        </Border>
+
         <!-- MAIN CONTENT -->
-        <Grid Grid.Row="1" Margin="16">
+        <Grid Grid.Row="2" Margin="16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="360" MinWidth="280"/>
                 <ColumnDefinition Width="16"/>
@@ -575,7 +612,7 @@
         </Grid>
 
         <!-- STATUS BAR -->
-        <Border Grid.Row="2"
+        <Border Grid.Row="3"
                 Background="{StaticResource SurfaceBg}"
                 BorderBrush="{StaticResource BorderSubtle}"
                 BorderThickness="0,1,0,0"
@@ -606,6 +643,15 @@
                 <StackPanel Grid.Column="1"
                             Orientation="Horizontal"
                             VerticalAlignment="Center">
+
+                    <CheckBox x:Name="CloseToTrayCheckBox"
+                              Content="Close to Tray"
+                              Foreground="{StaticResource TextSecondary}"
+                              FontSize="11.5"
+                              VerticalAlignment="Center"
+                              Margin="0,0,14,0"
+                              Checked="CloseToTrayCheckBox_Changed"
+                              Unchecked="CloseToTrayCheckBox_Changed"/>
 
                     <TextBlock x:Name="DbPathText"
                                FontSize="11.5"

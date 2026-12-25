@@ -33,7 +33,7 @@ public sealed class ContactStoreServiceTests
             timestamp);
 
         Assert.StartsWith("C-", mutation.SelectedContactId);
-        var added = Assert.Single(mutation.Contacts.Where(c => c.FullName == "New Person"));
+        var added = Assert.Single(mutation.Contacts, c => c.FullName == "New Person");
         Assert.Equal(timestamp, added.LastUpdated);
         Assert.NotSame(existing, mutation.Contacts[0]);
 
@@ -43,7 +43,7 @@ public sealed class ContactStoreServiceTests
         Assert.Equal("Existing Person", existing.FullName);
         Assert.Equal(string.Empty, candidate.Id);
         Assert.Equal(candidateTimestamp, candidate.LastUpdated);
-        Assert.Equal(1, existingContacts.Count);
+        Assert.Single(existingContacts);
     }
 
     [Fact]

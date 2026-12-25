@@ -1,67 +1,87 @@
 using System.IO;
+using System.Text.Json;
 
 namespace Kith.Services;
 
 /// <summary>
-/// Persists application preferences that should not be coupled to Excel workbook I/O.
-/// Existing LocalExcelContacts settings and workbooks remain valid migration fallbacks.
+/// Persists Kith application preferences independently of workbook storage.
+/// Reads the previous text settings files for backwards compatibility.
 /// </summary>
 public sealed class SettingsService
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true
+    };
+
     private readonly string _settingsFilePath;
     private readonly string _defaultDatabasePath;
-    private readonly string? _legacySettingsFilePath;
     private readonly string? _legacyDatabasePath;
+    private readonly string[] _legacySettingsFilePaths;
+
+    private string? _lastDatabasePath;
+    private bool _minimizeToTrayOnClose = true;
 
     public SettingsService()
         : this(
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "Kith",
-                "last_db.txt"),
+                "settings.json"),
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                 "Kith",
                 "Contacts.xlsx"),
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "LocalExcelContacts",
+                "Kith",
                 "last_db.txt"),
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                 "LocalExcelContacts",
-                "Contacts.xlsx"))
+                "Contacts.xlsx"),
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "LocalExcelContacts",
+                "last_db.txt"))
     {
     }
 
     /// <summary>
-    /// Injectable paths make preference persistence testable without touching
-    /// the user's real profile folders.
+    /// Injectable paths allow settings tests to use isolated temporary folders.
+    /// The third and fifth arguments are legacy text settings files.
     /// </summary>
     public SettingsService(
         string settingsFilePath,
         string defaultDatabasePath,
         string? legacySettingsFilePath = null,
-        string? legacyDatabasePath = null)
+        string? legacyDatabasePath = null,
+        string? olderLegacySettingsFilePath = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(settingsFilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(defaultDatabasePath);
 
         _settingsFilePath = Path.GetFullPath(settingsFilePath);
         _defaultDatabasePath = Path.GetFullPath(defaultDatabasePath);
-        _legacySettingsFilePath = string.IsNullOrWhiteSpace(legacySettingsFilePath)
-            ? null
-            : Path.GetFullPath(legacySettingsFilePath);
         _legacyDatabasePath = string.IsNullOrWhiteSpace(legacyDatabasePath)
             ? null
             : Path.GetFullPath(legacyDatabasePath);
+
+        _legacySettingsFilePaths = new[]
+            {
+                legacySettingsFilePath,
+                olderLegacySettingsFilePath
+            }
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Select(path => Path.GetFullPath(path!))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        LoadSettings();
     }
 
-    /// <summary>
-    /// Uses the Kith database location for new installations. If the old
-    /// LocalExcelContacts workbook exists and the Kith workbook does not,
-    /// continue using the old workbook without moving or deleting it.
-    /// </summary>
+    public string SettingsFilePath => _settingsFilePath;
+
     public string DefaultDatabasePath =>
         !File.Exists(_defaultDatabasePath) &&
         !string.IsNullOrWhiteSpace(_legacyDatabasePath) &&
@@ -69,22 +89,33 @@ public sealed class SettingsService
             ? _legacyDatabasePath
             : _defaultDatabasePath;
 
+    public bool MinimizeToTrayOnClose
+    {
+        get => _minimizeToTrayOnClose;
+        set
+        {
+            if (_minimizeToTrayOnClose == value)
+                return;
+
+            _minimizeToTrayOnClose = value;
+            SaveSettings();
+        }
+    }
+
     public string LoadLastDatabasePath()
     {
-        var currentPath = TryReadPath(_settingsFilePath);
+        if (!string.IsNullOrWhiteSpace(_lastDatabasePath))
+            return _lastDatabasePath;
 
-        if (!string.IsNullOrWhiteSpace(currentPath))
-            return currentPath;
-
-        // Read the previous application preference if the Kith preference is
-        // missing, blank, or unreadable. The legacy file is never moved/deleted.
-        var legacyPath = _legacySettingsFilePath is null
-            ? null
-            : TryReadPath(_legacySettingsFilePath);
-
-        if (!string.IsNullOrWhiteSpace(legacyPath))
+        foreach (var legacySettingsPath in _legacySettingsFilePaths)
         {
-            TryWriteCurrentPreference(legacyPath);
+            var legacyPath = TryReadLegacyPath(legacySettingsPath);
+
+            if (string.IsNullOrWhiteSpace(legacyPath))
+                continue;
+
+            _lastDatabasePath = legacyPath;
+            SaveSettings();
             return legacyPath;
         }
 
@@ -94,10 +125,95 @@ public sealed class SettingsService
     public void SaveLastDatabasePath(string filePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-        TryWriteCurrentPreference(filePath);
+
+        _lastDatabasePath = filePath;
+        SaveSettings();
     }
 
-    private static string? TryReadPath(string path)
+    public void SaveSettings()
+    {
+        var directory = Path.GetDirectoryName(_settingsFilePath);
+
+        if (string.IsNullOrWhiteSpace(directory))
+            return;
+
+        var temporaryPath = _settingsFilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+
+        try
+        {
+            Directory.CreateDirectory(directory);
+
+            var document = new SettingsDocument
+            {
+                LastDatabasePath = _lastDatabasePath,
+                MinimizeToTrayOnClose = _minimizeToTrayOnClose
+            };
+
+            File.WriteAllText(
+                temporaryPath,
+                JsonSerializer.Serialize(document, JsonOptions));
+
+            File.Move(temporaryPath, _settingsFilePath, overwrite: true);
+        }
+        catch
+        {
+            // Settings are non-critical. Keep the in-memory values if a write fails.
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+            catch
+            {
+                // Ignore temporary settings-file cleanup failures.
+            }
+        }
+    }
+
+    private void LoadSettings()
+    {
+        if (File.Exists(_settingsFilePath))
+        {
+            try
+            {
+                var document = JsonSerializer.Deserialize<SettingsDocument>(
+                    File.ReadAllText(_settingsFilePath));
+
+                if (document is not null)
+                {
+                    _lastDatabasePath = string.IsNullOrWhiteSpace(document.LastDatabasePath)
+                        ? null
+                        : document.LastDatabasePath.Trim();
+
+                    _minimizeToTrayOnClose = document.MinimizeToTrayOnClose;
+                    return;
+                }
+            }
+            catch
+            {
+                // Fall through to the legacy text preference files.
+            }
+        }
+
+        _minimizeToTrayOnClose = true;
+
+        foreach (var legacySettingsPath in _legacySettingsFilePaths)
+        {
+            var legacyPath = TryReadLegacyPath(legacySettingsPath);
+
+            if (string.IsNullOrWhiteSpace(legacyPath))
+                continue;
+
+            _lastDatabasePath = legacyPath;
+            SaveSettings();
+            return;
+        }
+    }
+
+    private static string? TryReadLegacyPath(string path)
     {
         try
         {
@@ -109,25 +225,14 @@ public sealed class SettingsService
         }
         catch
         {
-            // A missing, corrupt, or inaccessible preference is non-fatal.
             return null;
         }
     }
 
-    private void TryWriteCurrentPreference(string filePath)
+    private sealed class SettingsDocument
     {
-        try
-        {
-            var directory = Path.GetDirectoryName(_settingsFilePath);
+        public string? LastDatabasePath { get; set; }
 
-            if (!string.IsNullOrWhiteSpace(directory))
-                Directory.CreateDirectory(directory);
-
-            File.WriteAllText(_settingsFilePath, filePath);
-        }
-        catch
-        {
-            // Preference persistence is non-critical; keep the selected path in memory.
-        }
+        public bool MinimizeToTrayOnClose { get; set; } = true;
     }
 }

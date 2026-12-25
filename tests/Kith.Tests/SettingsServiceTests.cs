@@ -19,7 +19,7 @@ public sealed class SettingsServiceTests : IDisposable
 
         Directory.CreateDirectory(_directory);
 
-        _settingsPath = Path.Combine(_directory, "Kith", "last_db.txt");
+        _settingsPath = Path.Combine(_directory, "Kith", "settings.json");
         _defaultDatabasePath = Path.Combine(
             _directory, "Kith", "Contacts.xlsx");
         _legacySettingsPath = Path.Combine(
@@ -36,9 +36,21 @@ public sealed class SettingsServiceTests : IDisposable
             _directory, "Selected", "MyContacts.xlsx");
 
         service.SaveLastDatabasePath(selectedWorkbook);
+        service.MinimizeToTrayOnClose = false;
 
         Assert.True(File.Exists(_settingsPath));
-        Assert.Equal(selectedWorkbook, service.LoadLastDatabasePath());
+
+        var reloadedService = CreateService();
+        Assert.Equal(selectedWorkbook, reloadedService.LoadLastDatabasePath());
+        Assert.False(reloadedService.MinimizeToTrayOnClose);
+    }
+
+    [Fact]
+    public void MinimizeToTrayOnClose_DefaultsToTrue()
+    {
+        var service = CreateService();
+
+        Assert.True(service.MinimizeToTrayOnClose);
     }
 
     [Fact]
@@ -52,21 +64,22 @@ public sealed class SettingsServiceTests : IDisposable
     [Fact]
     public void LoadLastDatabasePath_WhenCurrentSettingIsCorrupt_FallsBackToLegacySetting()
     {
-        Directory.CreateDirectory(_settingsPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
         Directory.CreateDirectory(Path.GetDirectoryName(_legacySettingsPath)!);
 
         var legacyWorkbook = Path.Combine(
             _directory, "OldContacts.xlsx");
+        File.WriteAllText(_settingsPath, "{ invalid json");
         File.WriteAllText(_legacySettingsPath, legacyWorkbook);
 
         var service = CreateService();
 
         Assert.Equal(legacyWorkbook, service.LoadLastDatabasePath());
 
-        // The corrupt current setting does not block legacy fallback.
-        // The legacy source remains untouched.
-        Assert.True(Directory.Exists(_settingsPath));
+        // The corrupt current JSON is migrated from the legacy text file.
+        Assert.True(File.Exists(_settingsPath));
         Assert.Equal(legacyWorkbook, File.ReadAllText(_legacySettingsPath));
+        Assert.Contains(legacyWorkbook, File.ReadAllText(_settingsPath));
     }
 
     [Fact]
@@ -93,7 +106,7 @@ public sealed class SettingsServiceTests : IDisposable
         var service = CreateService();
 
         Assert.Equal(legacyWorkbook, service.LoadLastDatabasePath());
-        Assert.Equal(legacyWorkbook, File.ReadAllText(_settingsPath));
+        Assert.Contains(legacyWorkbook, File.ReadAllText(_settingsPath));
     }
 
     private SettingsService CreateService()

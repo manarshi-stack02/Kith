@@ -1,0 +1,197 @@
+<Window x:Class="Kith.Views.QuickSearchWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Kith Quick Search"
+        Width="560"
+        Height="520"
+        MinWidth="560"
+        MaxWidth="560"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowStartupLocation="Manual"
+        Deactivated="QuickSearchWindow_Deactivated">
+
+    <Border Margin="14"
+            Padding="14"
+            Background="#FFFFFF"
+            BorderBrush="#EAE2DA"
+            BorderThickness="1"
+            CornerRadius="15">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="24"
+                              ShadowDepth="5"
+                              Opacity="0.18"
+                              Color="#2C211B"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- SEARCH BAR -->
+            <Border Grid.Row="0"
+                    Padding="10,8"
+                    Background="#FFF9F5"
+                    BorderBrush="#EAE2DA"
+                    BorderThickness="1"
+                    CornerRadius="10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Image Grid.Column="0"
+                           Source="/Assets/kith-icon.png"
+                           Width="26"
+                           Height="26"
+                           Stretch="Uniform"
+                           VerticalAlignment="Center"
+                           Margin="0,0,10,0"/>
+
+                    <TextBox x:Name="SearchBox"
+                             Grid.Column="1"
+                             BorderThickness="0"
+                             Background="Transparent"
+                             Foreground="#2C211B"
+                             CaretBrush="#C5583B"
+                             FontSize="18"
+                             VerticalContentAlignment="Center"
+                             ToolTip="Search contacts"
+                             TextChanged="SearchBox_TextChanged"
+                             PreviewKeyDown="SearchBox_PreviewKeyDown"/>
+
+                    <Border Grid.Column="2"
+                            Padding="8,3"
+                            Background="#F4EEE8"
+                            BorderBrush="#EAE2DA"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="Esc"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="#806F62"/>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- RESULTS -->
+            <ListBox x:Name="ResultsList"
+                     Grid.Row="1"
+                     Margin="0,12,0,12"
+                     MaxHeight="378"
+                     BorderThickness="0"
+                     Background="Transparent"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     SelectionMode="Single"
+                     MouseDoubleClick="ResultsList_MouseDoubleClick">
+
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="9,8"/>
+                        <Setter Property="Margin" Value="0,2"/>
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="RowBorder"
+                                            Padding="{TemplateBinding Padding}"
+                                            Background="{TemplateBinding Background}"
+                                            CornerRadius="9">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="RowBorder"
+                                                    Property="Background"
+                                                    Value="#FFF7F2"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="RowBorder"
+                                                    Property="Background"
+                                                    Value="#FBE7DF"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Width="38"
+                                    Height="38"
+                                    CornerRadius="19"
+                                    Background="#F4E5DC"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,11,0">
+                                <TextBlock Text="{Binding Initials}"
+                                           Foreground="#C5583B"
+                                           FontWeight="Bold"
+                                           FontSize="13"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                            </Border>
+
+                            <StackPanel Grid.Column="1"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="{Binding FullName}"
+                                           Foreground="#2C211B"
+                                           FontWeight="SemiBold"
+                                           FontSize="14"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding PhonePrimary}"
+                                           Foreground="#806F62"
+                                           FontSize="12"
+                                           Margin="0,2,0,0"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+
+                            <Border Grid.Column="2"
+                                    Background="#F4EEE8"
+                                    CornerRadius="10"
+                                    Padding="8,3"
+                                    VerticalAlignment="Center"
+                                    Margin="8,0,0,0">
+                                <TextBlock Text="{Binding Category}"
+                                           Foreground="#806F62"
+                                           FontSize="11"/>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- SHORTCUT HINTS -->
+            <Border Grid.Row="2"
+                    Padding="8,9,0,0"
+                    BorderBrush="#EEE7E1"
+                    BorderThickness="0,1,0,0">
+                <TextBlock Text="Enter: Copy Phone  ·  Ctrl+Enter: WhatsApp  ·  Shift+Enter: Open in Kith  ·  Esc: Close"
+                           Foreground="#806F62"
+                           FontSize="10.5"
+                           TextAlignment="Center"
+                           TextTrimming="CharacterEllipsis"/>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

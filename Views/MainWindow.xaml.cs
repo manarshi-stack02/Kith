@@ -4,6 +4,7 @@ using Kith.Models;
 using Kith.Services;
 using Microsoft.Win32;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Mail;
@@ -11,6 +12,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 
 namespace Kith.Views;
@@ -26,12 +28,20 @@ public partial class MainWindow : Window
     private readonly DuplicateService _duplicateService = new();
     private readonly ContactFilterService _contactFilterService = new();
     private readonly ContactStoreService _contactStoreService;
+    private readonly WorkbookWatcherService _workbookWatcherService = new();
+    private readonly GlobalHotkeyService _globalHotkeyService = new();
     private readonly ObservableCollection<Contact> _filteredContacts = new();
 
+    private TrayIconService _trayIconService = null!;
+    private QuickSearchWindow? _quickSearchWindow;
     private List<Contact> _allContacts = new();
 
     private string _currentDbPath = string.Empty;
     private bool _isUpdatingFilters;
+    private bool _isLoadingSettings = true;
+    private bool _hasPendingExternalChange;
+    private bool _trayBalloonShown;
+    private bool _isExiting;
 
     public MainWindow()
     {
@@ -41,7 +51,20 @@ public partial class MainWindow : Window
 
         ContactsListView.ItemsSource = _filteredContacts;
 
+        _trayIconService = new TrayIconService();
+        _trayIconService.OpenRequested += TrayIconService_OpenRequested;
+        _trayIconService.QuickSearchRequested += TrayIconService_QuickSearchRequested;
+        _trayIconService.AddContactRequested += TrayIconService_AddContactRequested;
+        _trayIconService.ExitRequested += TrayIconService_ExitRequested;
+
+        _workbookWatcherService.ExternalChangeDetected += WorkbookWatcherService_ExternalChangeDetected;
+        _globalHotkeyService.HotkeyPressed += GlobalHotkeyService_HotkeyPressed;
+
+        CloseToTrayCheckBox.IsChecked = _settingsService.MinimizeToTrayOnClose;
+        _isLoadingSettings = false;
+
         Loaded += MainWindow_Loaded;
+        SourceInitialized += MainWindow_SourceInitialized;
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -76,6 +99,9 @@ public partial class MainWindow : Window
         _currentDbPath = Path.GetFullPath(path);
 
         _settingsService.SaveLastDatabasePath(_currentDbPath);
+        _workbookWatcherService.Watch(_currentDbPath);
+        _hasPendingExternalChange = false;
+        ExternalChangeBanner.Visibility = Visibility.Collapsed;
 
         UpdateDbPathLabels();
         RefreshCategoryOptions();
@@ -318,9 +344,14 @@ public partial class MainWindow : Window
     {
         try
         {
-            var backupPath = _excelService.SaveAll(
-                _currentDbPath,
-                updatedList);
+            string backupPath;
+
+            using (_workbookWatcherService.SuppressInternalWrites())
+            {
+                backupPath = _excelService.SaveAll(
+                    _currentDbPath,
+                    updatedList);
+            }
 
             _allContacts = _contactFilterService.SortContacts(updatedList).ToList();
 
@@ -345,6 +376,9 @@ public partial class MainWindow : Window
 
     private void BtnAdd_Click(object sender, RoutedEventArgs e)
     {
+        if (!ConfirmPendingExternalChange())
+            return;
+
         var dialog = new ContactDialog(GetExistingCategories())
         {
             Owner = this
@@ -392,6 +426,9 @@ public partial class MainWindow : Window
         if (ContactsListView.SelectedItem is not Contact selected)
             return;
 
+        if (!ConfirmPendingExternalChange())
+            return;
+
         var dialog = new ContactDialog(
             GetExistingCategories(),
             selected)
@@ -435,6 +472,9 @@ public partial class MainWindow : Window
     private void BtnDelete_Click(object sender, RoutedEventArgs e)
     {
         if (ContactsListView.SelectedItem is not Contact selected)
+            return;
+
+        if (!ConfirmPendingExternalChange())
             return;
 
         var confirm = MessageBox.Show(
@@ -506,9 +546,12 @@ public partial class MainWindow : Window
 
         try
         {
-            _excelService.SaveAll(
-                dialog.FileName,
-                Array.Empty<Contact>());
+            using (_workbookWatcherService.SuppressInternalWrites())
+            {
+                _excelService.SaveAll(
+                    dialog.FileName,
+                    Array.Empty<Contact>());
+            }
 
             LoadDatabase(dialog.FileName);
 
@@ -597,6 +640,9 @@ public partial class MainWindow : Window
 
     private void BtnImportCsv_Click(object sender, RoutedEventArgs e)
     {
+        if (!ConfirmPendingExternalChange())
+            return;
+
         var dialog = new OpenFileDialog
         {
             Title = "Import Contacts from CSV",
@@ -795,6 +841,267 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
+    }
+
+    // ============================================================
+    // TRAY, HOTKEY, QUICK SEARCH AND WORKBOOK WATCHER
+    // ============================================================
+
+    private void MainWindow_SourceInitialized(object? sender, EventArgs e)
+    {
+        var hwnd = new WindowInteropHelper(this).EnsureHandle();
+
+        if (!_globalHotkeyService.TryRegister(hwnd, out var errorMessage))
+        {
+            SetStatus(
+                $"Global Quick Search shortcut is unavailable ({errorMessage}). Use the tray menu to search.",
+                true);
+        }
+    }
+
+    private void TrayIconService_OpenRequested(object? sender, EventArgs e) =>
+        Dispatcher.Invoke(ShowMainWindow);
+
+    private void TrayIconService_QuickSearchRequested(object? sender, EventArgs e) =>
+        Dispatcher.Invoke(ToggleQuickSearch);
+
+    private void TrayIconService_AddContactRequested(object? sender, EventArgs e)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            ShowMainWindow();
+            BtnAdd_Click(this, new RoutedEventArgs());
+        });
+    }
+
+    private void TrayIconService_ExitRequested(object? sender, EventArgs e) =>
+        Dispatcher.Invoke(ExitKith);
+
+    private void GlobalHotkeyService_HotkeyPressed(object? sender, EventArgs e) =>
+        ToggleQuickSearch();
+
+    private void ShowMainWindow()
+    {
+        if (!IsVisible)
+            Show();
+
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+
+        Activate();
+    }
+
+    private void ToggleQuickSearch()
+    {
+        if (_quickSearchWindow?.IsVisible == true)
+        {
+            _quickSearchWindow.HideFromUser();
+            return;
+        }
+
+        _quickSearchWindow ??= new QuickSearchWindow(
+            _contactFilterService,
+            CopyQuickSearchContact,
+            OpenQuickSearchWhatsApp,
+            OpenQuickSearchContactInKith);
+
+        _quickSearchWindow.ShowForContacts(_allContacts);
+    }
+
+    private void CopyQuickSearchContact(Contact contact)
+    {
+        var value = QuickSearchService.GetBestCopyableValue(contact);
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            SetStatus("This contact has no phone number or email to copy.", true);
+            return;
+        }
+
+        CopyToClipboard(value, "contact detail");
+    }
+
+    private void OpenQuickSearchWhatsApp(Contact contact)
+    {
+        var phone = QuickSearchService.GetBestPhone(contact);
+        var url = PhoneHelper.GetWhatsAppUrl(phone);
+
+        if (url is null)
+        {
+            SetStatus("This contact has no valid phone number for WhatsApp.", true);
+            return;
+        }
+
+        OpenExternal(url);
+    }
+
+    private void OpenQuickSearchContactInKith(Contact contact)
+    {
+        ShowMainWindow();
+        SearchBox.Clear();
+        CategoryFilterCombo.SelectedItem = AllCategoriesLabel;
+        ApplyFilters(contact.Id);
+    }
+
+    private void CloseToTrayCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isLoadingSettings)
+            return;
+
+        _settingsService.MinimizeToTrayOnClose =
+            CloseToTrayCheckBox.IsChecked == true;
+
+        SetStatus(
+            _settingsService.MinimizeToTrayOnClose
+                ? "Closing Kith will minimize it to the system tray."
+                : "Closing Kith will exit the application.");
+    }
+
+    private void WorkbookWatcherService_ExternalChangeDetected(object? sender, EventArgs e)
+    {
+        if (Dispatcher.HasShutdownStarted)
+            return;
+
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (_isExiting)
+                return;
+
+            _hasPendingExternalChange = true;
+            ExternalChangeBanner.Visibility = Visibility.Visible;
+            SetStatus("The Excel workbook changed outside Kith. Reload or review the change before saving.", true);
+        });
+    }
+
+    private void BtnReloadExternalChanges_Click(object sender, RoutedEventArgs e)
+    {
+        var selectedId = (ContactsListView.SelectedItem as Contact)?.Id;
+
+        try
+        {
+            LoadDatabase(_currentDbPath, selectedId);
+            SetStatus("Reloaded contacts from the externally updated workbook.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Could not reload the updated workbook: {ex.Message}", true);
+            MessageBox.Show(
+                this,
+                ex.Message,
+                "Workbook Reload Failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
+    private void BtnDismissExternalChange_Click(object sender, RoutedEventArgs e)
+    {
+        // Keep the pending-change flag set so write actions still require confirmation.
+        ExternalChangeBanner.Visibility = Visibility.Collapsed;
+    }
+
+    private bool ConfirmPendingExternalChange()
+    {
+        if (!_hasPendingExternalChange)
+            return true;
+
+        var result = MessageBox.Show(
+            this,
+            "The Excel workbook has changed outside Kith.\n\n" +
+            "Yes: Reload the latest workbook first (recommended).\n" +
+            "No: Continue and overwrite the external changes.\n" +
+            "Cancel: Do nothing.",
+            "External Workbook Changes",
+            MessageBoxButton.YesNoCancel,
+            MessageBoxImage.Warning,
+            MessageBoxResult.Yes);
+
+        if (result == MessageBoxResult.Yes)
+        {
+            var selectedId = (ContactsListView.SelectedItem as Contact)?.Id;
+
+            try
+            {
+                LoadDatabase(_currentDbPath, selectedId);
+                SetStatus("Reloaded the externally updated workbook. Retry your action when ready.");
+            }
+            catch (Exception ex)
+            {
+                SetStatus($"Could not reload the updated workbook: {ex.Message}", true);
+                MessageBox.Show(
+                    this,
+                    ex.Message,
+                    "Workbook Reload Failed",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+
+            return false;
+        }
+
+        if (result == MessageBoxResult.No)
+        {
+            _hasPendingExternalChange = false;
+            ExternalChangeBanner.Visibility = Visibility.Collapsed;
+            return true;
+        }
+
+        return false;
+    }
+
+    private void ExitKith()
+    {
+        if (_isExiting)
+            return;
+
+        _isExiting = true;
+        DisposeApplicationServices();
+
+        if (_quickSearchWindow is not null)
+        {
+            _quickSearchWindow.Close();
+            _quickSearchWindow = null;
+        }
+
+        Application.Current.Shutdown();
+    }
+
+    private void DisposeApplicationServices()
+    {
+        _globalHotkeyService.Dispose();
+        _workbookWatcherService.Dispose();
+        _trayIconService.Dispose();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!_isExiting && _settingsService.MinimizeToTrayOnClose)
+        {
+            e.Cancel = true;
+            Hide();
+
+            if (!_trayBalloonShown)
+            {
+                _trayIconService.ShowCloseToTrayBalloon();
+                _trayBalloonShown = true;
+            }
+
+            return;
+        }
+
+        if (!_isExiting)
+        {
+            _isExiting = true;
+            DisposeApplicationServices();
+
+            if (_quickSearchWindow is not null)
+            {
+                _quickSearchWindow.Close();
+                _quickSearchWindow = null;
+            }
+        }
+
+        base.OnClosing(e);
     }
 
     // ============================================================

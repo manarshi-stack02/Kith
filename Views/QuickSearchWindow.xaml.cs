@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
@@ -22,7 +21,6 @@ public partial class QuickSearchWindow : Window
 
     private List<Contact> _latestContacts = new();
     private bool _isHiding;
-    private bool _allowClose;
 
     public QuickSearchWindow(
         ContactFilterService filterService,
@@ -59,7 +57,7 @@ public partial class QuickSearchWindow : Window
         if (handle != IntPtr.Zero)
             SetForegroundWindow(handle);
 
-        Dispatcher.BeginInvoke(new Action(() =>
+        Dispatcher.BeginInvoke(() =>
         {
             SearchBox.Focus();
             Keyboard.Focus(SearchBox);
@@ -68,13 +66,7 @@ public partial class QuickSearchWindow : Window
             var currentHandle = new WindowInteropHelper(this).Handle;
             if (currentHandle != IntPtr.Zero)
                 SetForegroundWindow(currentHandle);
-        }));
-    }
-
-    public void CloseForApplicationExit()
-    {
-        _allowClose = true;
-        Close();
+        });
     }
 
     public void HideFromUser()
@@ -195,18 +187,6 @@ public partial class QuickSearchWindow : Window
     private void QuickSearchWindow_Deactivated(object? sender, EventArgs e)
     {
         HideFromUser();
-    }
-
-    protected override void OnClosing(CancelEventArgs e)
-    {
-        if (!_allowClose)
-        {
-            e.Cancel = true;
-            HideFromUser();
-            return;
-        }
-
-        base.OnClosing(e);
     }
 
     [DllImport("user32.dll")]

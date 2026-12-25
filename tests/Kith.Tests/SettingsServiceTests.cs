@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Kith.Services;
 
 namespace Kith.Tests;
@@ -79,7 +80,10 @@ public sealed class SettingsServiceTests : IDisposable
         // The corrupt current JSON is migrated from the legacy text file.
         Assert.True(File.Exists(_settingsPath));
         Assert.Equal(legacyWorkbook, File.ReadAllText(_legacySettingsPath));
-        Assert.Contains(legacyWorkbook, File.ReadAllText(_settingsPath));
+        using var migratedSettings = JsonDocument.Parse(File.ReadAllText(_settingsPath));
+        Assert.Equal(
+            legacyWorkbook,
+            migratedSettings.RootElement.GetProperty("LastDatabasePath").GetString());
     }
 
     [Fact]

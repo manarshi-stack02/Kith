@@ -231,10 +231,6 @@ public sealed class SettingsService
 
     private sealed class SettingsDocument
     {
-        public SettingsDocument()
-        {
-        }
-
         public string? LastDatabasePath { get; set; }
 
         public bool MinimizeToTrayOnClose { get; set; } = true;

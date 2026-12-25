@@ -75,7 +75,13 @@ jobs:
           Set-Content -LiteralPath (Join-Path $stage "SHA256SUMS.txt") -Value $hashLines -Encoding UTF8
 
           $archive = "artifacts/Kith-Complete-Backup-$shortSha-win-x64.zip"
-          Compress-Archive -Path "$stage/*" -DestinationPath $archive -CompressionLevel Optimal -Force
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory(
+            (Resolve-Path $stage).Path,
+            [System.IO.Path]::GetFullPath($archive),
+            [System.IO.Compression.CompressionLevel]::Optimal,
+            $false
+          )
           if (-not (Test-Path $archive)) { throw "Complete backup ZIP was not created." }
 
       - name: Upload complete KITH backup

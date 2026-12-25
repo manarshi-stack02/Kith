@@ -26,6 +26,9 @@ public sealed class SettingsService
     private List<string> _customCategories = [];
     private string _defaultIsdIso2 = "IN";
     private ContactShareFormat _lastShareFormat = ContactShareFormat.FormattedCard;
+    private bool _autoCheckForUpdates = true;
+    private string _updateRepository = "manarshi-stack02/Kith";
+    private string _skippedUpdateVersion = string.Empty;
 
     public SettingsService()
         : this(
@@ -86,6 +89,38 @@ public sealed class SettingsService
     }
 
     public string SettingsFilePath => _settingsFilePath;
+
+    public bool AutoCheckForUpdates
+    {
+        get => _autoCheckForUpdates;
+        set { if (_autoCheckForUpdates == value) return; _autoCheckForUpdates = value; SaveSettings(); }
+    }
+
+    public string UpdateRepository
+    {
+        get => _updateRepository;
+        set
+        {
+            var candidate = (value ?? string.Empty).Trim();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(candidate, @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
+                candidate = "manarshi-stack02/Kith";
+            if (string.Equals(_updateRepository, candidate, StringComparison.Ordinal)) return;
+            _updateRepository = candidate;
+            SaveSettings();
+        }
+    }
+
+    public string SkippedUpdateVersion
+    {
+        get => _skippedUpdateVersion;
+        set
+        {
+            var candidate = (value ?? string.Empty).Trim();
+            if (string.Equals(_skippedUpdateVersion, candidate, StringComparison.Ordinal)) return;
+            _skippedUpdateVersion = candidate;
+            SaveSettings();
+        }
+    }
 
     public string DefaultDatabasePath =>
         !File.Exists(_defaultDatabasePath) &&
@@ -241,7 +276,10 @@ public sealed class SettingsService
                 Theme = _theme.ToString(),
                 CustomCategories = _customCategories.ToList(),
                 DefaultIsdIso2 = _defaultIsdIso2,
-                LastShareFormat = _lastShareFormat.ToString()
+                LastShareFormat = _lastShareFormat.ToString(),
+                AutoCheckForUpdates = _autoCheckForUpdates,
+                UpdateRepository = _updateRepository,
+                SkippedUpdateVersion = _skippedUpdateVersion
             };
 
             File.WriteAllText(
@@ -292,6 +330,13 @@ public sealed class SettingsService
                         .CleanCustomCategories(document.CustomCategories)
                         .ToList();
                     _defaultIsdIso2 = NormalizeIso2(document.DefaultIsdIso2);
+                    _autoCheckForUpdates = document.AutoCheckForUpdates;
+                    _updateRepository = System.Text.RegularExpressions.Regex.IsMatch(
+                        document.UpdateRepository ?? string.Empty,
+                        @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+                            ? document.UpdateRepository!.Trim()
+                            : "manarshi-stack02/Kith";
+                    _skippedUpdateVersion = document.SkippedUpdateVersion?.Trim() ?? string.Empty;
                     _lastShareFormat = Enum.TryParse<ContactShareFormat>(
                         document.LastShareFormat,
                         ignoreCase: true,
@@ -313,6 +358,9 @@ public sealed class SettingsService
         _customCategories = [];
         _defaultIsdIso2 = "IN";
         _lastShareFormat = ContactShareFormat.FormattedCard;
+        _autoCheckForUpdates = true;
+        _updateRepository = "manarshi-stack02/Kith";
+        _skippedUpdateVersion = string.Empty;
 
         foreach (var legacySettingsPath in _legacySettingsFilePaths)
         {
@@ -356,5 +404,9 @@ public sealed class SettingsService
         public string? DefaultIsdIso2 { get; set; } = "IN";
 
         public string? LastShareFormat { get; set; } = nameof(ContactShareFormat.FormattedCard);
+
+        public bool AutoCheckForUpdates { get; set; } = true;
+        public string? UpdateRepository { get; set; } = "manarshi-stack02/Kith";
+        public string? SkippedUpdateVersion { get; set; } = string.Empty;
     }
 }

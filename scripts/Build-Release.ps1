@@ -15,7 +15,7 @@ if ($compiler) {
 }
 else {
     $commonPaths = @(
-        "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe",
+        "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
         "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
     )
     $compilerPath = $commonPaths | Where-Object { Test-Path $_ } | Select-Object -First 1

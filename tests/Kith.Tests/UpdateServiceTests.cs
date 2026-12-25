@@ -35,6 +35,8 @@ public sealed class UpdateServiceTests
         Assert.Equal(hashA, UpdateService.ParseExpectedSha256(content, "kith-v1.0.1-win-x64.exe"));
         Assert.Equal(hashB, UpdateService.ParseExpectedSha256(content, "Kith-v1.0.2-win-x64.exe"));
         Assert.Equal(hashC, UpdateService.ParseExpectedSha256(content, "Kith-v1.0.3-win-x64.exe"));
+        var formattedList = $"Algorithm : SHA256\\nHash : {hashC}\\nPath : C:\\\\build\\\\Kith-v1.0.3-win-x64.exe";
+        Assert.Equal(hashC, UpdateService.ParseExpectedSha256(formattedList, "Kith-v1.0.3-win-x64.exe"));
         Assert.Null(UpdateService.ParseExpectedSha256(content, "missing.exe"));
     }
 

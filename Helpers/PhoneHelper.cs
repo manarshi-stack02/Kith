@@ -1,4 +1,4 @@
-namespace LocalExcelContacts.Helpers;
+namespace Kith.Helpers;
 
 public static class PhoneHelper
 {

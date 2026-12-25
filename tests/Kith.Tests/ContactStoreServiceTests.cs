@@ -1,0 +1,192 @@
+using Kith.Models;
+using Kith.Services;
+
+namespace Kith.Tests;
+
+public sealed class ContactStoreServiceTests
+{
+    private readonly ContactStoreService _service =
+        new(new DuplicateService());
+
+    [Fact]
+    public void PrepareAdd_DoesNotMutateSourceWhenSaveFails()
+    {
+        var existing = new Contact
+        {
+            Id = "existing-1",
+            FullName = "Existing Person",
+            PhonePrimary = "9830012345"
+        };
+        var existingContacts = new List<Contact> { existing };
+
+        var candidate = new Contact
+        {
+            FullName = "New Person",
+            PhonePrimary = "7000012345"
+        };
+        var candidateTimestamp = candidate.LastUpdated;
+        var timestamp = new DateTime(2026, 12, 25, 10, 30, 0);
+
+        var mutation = _service.PrepareAdd(
+            existingContacts,
+            candidate,
+            timestamp);
+
+        Assert.StartsWith("C-", mutation.SelectedContactId);
+        var added = Assert.Single(mutation.Contacts.Where(c => c.FullName == "New Person"));
+        Assert.Equal(timestamp, added.LastUpdated);
+        Assert.NotSame(existing, mutation.Contacts[0]);
+
+        Assert.Throws<IOException>(() => SimulateSaveFailure(mutation));
+
+        Assert.Same(existing, Assert.Single(existingContacts));
+        Assert.Equal("Existing Person", existing.FullName);
+        Assert.Equal(string.Empty, candidate.Id);
+        Assert.Equal(candidateTimestamp, candidate.LastUpdated);
+        Assert.Equal(1, existingContacts.Count);
+    }
+
+    [Fact]
+    public void PrepareUpdate_DoesNotMutateSourceWhenSaveFails()
+    {
+        var existing = new Contact
+        {
+            Id = "contact-1",
+            FullName = "Original Name",
+            PhonePrimary = "9830012345"
+        };
+        var existingContacts = new List<Contact> { existing };
+
+        var edited = new Contact
+        {
+            Id = "contact-1",
+            FullName = "Updated Name",
+            PhonePrimary = "7000012345"
+        };
+        var timestamp = new DateTime(2026, 12, 25, 11, 0, 0);
+
+        var mutation = _service.PrepareUpdate(
+            existingContacts,
+            "contact-1",
+            edited,
+            timestamp);
+
+        Assert.NotNull(mutation);
+        var updated = Assert.Single(mutation!.Contacts);
+        Assert.Equal("Updated Name", updated.FullName);
+        Assert.Equal(timestamp, updated.LastUpdated);
+        Assert.NotSame(existing, updated);
+
+        Assert.Throws<IOException>(() => SimulateSaveFailure(mutation!));
+
+        Assert.Same(existing, Assert.Single(existingContacts));
+        Assert.Equal("Original Name", existing.FullName);
+        Assert.Equal("9830012345", existing.PhonePrimary);
+    }
+
+    [Fact]
+    public void PrepareDelete_DoesNotMutateSourceWhenSaveFails()
+    {
+        var first = new Contact { Id = "1", FullName = "Keep Me" };
+        var second = new Contact { Id = "2", FullName = "Delete Me" };
+        var existingContacts = new List<Contact> { first, second };
+
+        var mutation = _service.PrepareDelete(
+            existingContacts,
+            "2",
+            "Delete Me");
+
+        Assert.Single(mutation.Contacts);
+        Assert.Equal("1", mutation.Contacts[0].Id);
+        Assert.NotSame(first, mutation.Contacts[0]);
+
+        Assert.Throws<IOException>(() => SimulateSaveFailure(mutation));
+
+        Assert.Equal(2, existingContacts.Count);
+        Assert.Same(first, existingContacts[0]);
+        Assert.Same(second, existingContacts[1]);
+    }
+
+    [Fact]
+    public void PrepareCsvImport_MergesWithDuplicatePoliciesAndReportsCounts()
+    {
+        var existing = new Contact
+        {
+            Id = "existing-1",
+            FullName = "Stored Existing Person",
+            PhonePrimary = "9830012345"
+        };
+        var existingContacts = new List<Contact> { existing };
+
+        var imported = new List<Contact>
+        {
+            new()
+            {
+                FullName = "Imported Phone Duplicate",
+                PhonePrimary = "+91 98300 12345"
+            },
+            new()
+            {
+                FullName = "Fresh Imported Person",
+                Email = "fresh@example.com"
+            },
+            new()
+            {
+                FullName = "Second Imported Duplicate",
+                Email = "FRESH@example.com"
+            }
+        };
+
+        var importResult = new CsvImportResult(
+            imported,
+            DataRows: 5,
+            SkippedBlankRows: 1,
+            SkippedInvalidRows: 1,
+            MappedColumns: ["FullName", "PhonePrimary", "Email"],
+            UnrecognizedHeaders: []);
+
+        var plan = _service.PrepareCsvImport(existingContacts, importResult);
+
+        Assert.Equal(3, plan.ValidContacts.Count);
+        Assert.Equal(2, plan.PossibleDuplicates.Count);
+        Assert.All(plan.ValidContacts, contact =>
+            Assert.StartsWith("C-", contact.Id));
+
+        var skipSummary = plan.GetSummary(
+            DuplicateImportPolicy.SkipPossibleDuplicates);
+
+        Assert.Equal(1, skipSummary.ImportedCount);
+        Assert.Equal(2, skipSummary.SkippedDuplicateCount);
+        Assert.Equal(1, skipSummary.InvalidRowCount);
+        Assert.Equal(1, skipSummary.BlankRowCount);
+        Assert.Equal(2, skipSummary.PossibleDuplicateCount);
+
+        var skipMerge = plan.MergeWith(
+            existingContacts,
+            DuplicateImportPolicy.SkipPossibleDuplicates);
+
+        Assert.Equal(2, skipMerge.Count);
+
+        var includeSummary = plan.GetSummary(
+            DuplicateImportPolicy.IncludeAll);
+
+        Assert.Equal(3, includeSummary.ImportedCount);
+        Assert.Equal(0, includeSummary.SkippedDuplicateCount);
+
+        var includeMerge = plan.MergeWith(
+            existingContacts,
+            DuplicateImportPolicy.IncludeAll);
+
+        Assert.Equal(4, includeMerge.Count);
+
+        // Planning never alters either the existing contacts or parsed CSV rows.
+        Assert.Same(existing, Assert.Single(existingContacts));
+        Assert.All(imported, contact => Assert.Equal(string.Empty, contact.Id));
+    }
+
+    private static void SimulateSaveFailure(ContactMutationResult mutation)
+    {
+        _ = mutation;
+        throw new IOException("Simulated persistence failure.");
+    }
+}

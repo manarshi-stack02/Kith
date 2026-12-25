@@ -2,9 +2,9 @@
 using System.Globalization;
 using System.IO;
 using ClosedXML.Excel;
-using LocalExcelContacts.Models;
+using Kith.Models;
 
-namespace LocalExcelContacts.Services;
+namespace Kith.Services;
 
 public class ExcelService
 {
@@ -19,50 +19,6 @@ public class ExcelService
 
     private static readonly HashSet<string> RecognizedHeaders =
         new(Headers, StringComparer.OrdinalIgnoreCase);
-
-    private static readonly string AppDataFolder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "LocalExcelContacts");
-
-    private static readonly string SettingsFilePath =
-        Path.Combine(AppDataFolder, "last_db.txt");
-
-    public static string DefaultDatabasePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-        "LocalExcelContacts", "Contacts.xlsx");
-
-    public string LoadLastDatabasePath()
-    {
-        try
-        {
-            if (File.Exists(SettingsFilePath))
-            {
-                var saved = File.ReadAllText(SettingsFilePath).Trim();
-
-                if (!string.IsNullOrWhiteSpace(saved))
-                    return saved;
-            }
-        }
-        catch
-        {
-            // Fall back to the default database path.
-        }
-
-        return DefaultDatabasePath;
-    }
-
-    public void SaveLastDatabasePath(string filePath)
-    {
-        try
-        {
-            Directory.CreateDirectory(AppDataFolder);
-            File.WriteAllText(SettingsFilePath, filePath);
-        }
-        catch
-        {
-            // Non-critical preference write failure.
-        }
-    }
 
     public void EnsureDatabaseExists(string filePath)
     {
@@ -94,7 +50,7 @@ public class ExcelService
             {
                 throw new InvalidOperationException(
                     "The selected Excel workbook does not contain any worksheets. " +
-                    "Please select a valid LocalExcelContacts database.");
+                    "Please select a valid Kith database.");
             }
 
             // Prefer the Contacts worksheet.
@@ -112,7 +68,7 @@ public class ExcelService
             {
                 throw new InvalidOperationException(
                     "The selected worksheet is empty or has no header row. " +
-                    "Please select a valid LocalExcelContacts database.");
+                    "Please select a valid Kith database.");
             }
 
             // Build a case-insensitive header dictionary.
@@ -142,7 +98,7 @@ public class ExcelService
             {
                 throw new InvalidOperationException(
                     "This worksheet does not appear to be a valid " +
-                    "LocalExcelContacts database.\n\n" +
+                    "Kith database.\n\n" +
                     "The worksheet must contain the FullName column " +
                     "and at least two other recognized contact columns.\n\n" +
                     "No data has been changed.");

@@ -1,7 +1,7 @@
-using LocalExcelContacts.Models;
+using Kith.Models;
 using System.Windows;
 
-namespace LocalExcelContacts.Views;
+namespace Kith.Views;
 
 public partial class ContactDialog : Window
 {

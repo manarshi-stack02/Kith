@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace LocalExcelContacts.Models;
+namespace Kith.Models;
 
 public class Contact
 {

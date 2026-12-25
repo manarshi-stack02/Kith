@@ -7,7 +7,7 @@
       "command": "dotnet",
       "args": [
         "restore",
-        "LocalExcelContacts.csproj"
+        "Kith.csproj"
       ],
       "problemMatcher": []
     },
@@ -17,7 +17,7 @@
       "command": "dotnet",
       "args": [
         "build",
-        "LocalExcelContacts.csproj",
+        "Kith.csproj",
         "--configuration",
         "Release"
       ],
@@ -34,7 +34,7 @@
       "args": [
         "run",
         "--project",
-        "LocalExcelContacts.csproj"
+        "Kith.csproj"
       ],
       "problemMatcher": []
     },
@@ -44,7 +44,7 @@
       "command": "dotnet",
       "args": [
         "publish",
-        "LocalExcelContacts.csproj",
+        "Kith.csproj",
         "--configuration",
         "Release",
         "--runtime",

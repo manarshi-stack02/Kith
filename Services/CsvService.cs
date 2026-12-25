@@ -2,9 +2,9 @@
 using System.Globalization;
 using System.IO;
 using System.Text;
-using LocalExcelContacts.Models;
+using Kith.Models;
 
-namespace LocalExcelContacts.Services;
+namespace Kith.Services;
 
 public sealed record CsvImportResult(
     List<Contact> Contacts,

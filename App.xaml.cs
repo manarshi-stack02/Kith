@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace LocalExcelContacts;
+namespace Kith;
 
 public partial class App : Application
 {

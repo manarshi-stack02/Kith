@@ -1,4 +1,4 @@
-<Window x:Class="LocalExcelContacts.Views.ContactDialog"
+<Window x:Class="Kith.Views.ContactDialog" Icon="pack://application:,,,/Assets/kith.ico"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Contact" Width="480" SizeToContent="Height"

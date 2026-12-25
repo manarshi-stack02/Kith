@@ -1,11 +1,10 @@
 
-using LocalExcelContacts.Helpers;
-using LocalExcelContacts.Models;
-using LocalExcelContacts.Services;
+using Kith.Helpers;
+using Kith.Models;
+using Kith.Services;
 using Microsoft.Win32;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Net.Mail;
 using System.Text;
@@ -14,29 +13,30 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace LocalExcelContacts.Views;
+namespace Kith.Views;
 
 public partial class MainWindow : Window
 {
     private const string AllCategoriesLabel = "All Categories";
-    private const double SimilarNameThreshold = 0.88;
     private const int MaximumDisplayedMatches = 5;
 
+    private readonly SettingsService _settingsService = new();
     private readonly ExcelService _excelService = new();
     private readonly CsvService _csvService = new();
+    private readonly DuplicateService _duplicateService = new();
+    private readonly ContactFilterService _contactFilterService = new();
+    private readonly ContactStoreService _contactStoreService;
     private readonly ObservableCollection<Contact> _filteredContacts = new();
 
     private List<Contact> _allContacts = new();
 
-    private string _currentDbPath = ExcelService.DefaultDatabasePath;
+    private string _currentDbPath = string.Empty;
     private bool _isUpdatingFilters;
-
-    private sealed record DuplicateContactMatch(
-        Contact ExistingContact,
-        IReadOnlyList<string> Reasons);
 
     public MainWindow()
     {
+        _contactStoreService = new ContactStoreService(_duplicateService);
+        _currentDbPath = _settingsService.DefaultDatabasePath;
         InitializeComponent();
 
         ContactsListView.ItemsSource = _filteredContacts;
@@ -46,7 +46,7 @@ public partial class MainWindow : Window
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        _currentDbPath = _excelService.LoadLastDatabasePath();
+        _currentDbPath = _settingsService.LoadLastDatabasePath();
 
         try
         {
@@ -75,7 +75,7 @@ public partial class MainWindow : Window
         _allContacts = loaded;
         _currentDbPath = Path.GetFullPath(path);
 
-        _excelService.SaveLastDatabasePath(_currentDbPath);
+        _settingsService.SaveLastDatabasePath(_currentDbPath);
 
         UpdateDbPathLabels();
         RefreshCategoryOptions();
@@ -100,17 +100,9 @@ public partial class MainWindow : Window
             var previous =
                 CategoryFilterCombo.SelectedItem as string ?? AllCategoriesLabel;
 
-            var options = new List<string>
-            {
-                AllCategoriesLabel
-            };
-
-            options.AddRange(
-                _allContacts
-                    .Select(c => c.Category)
-                    .Where(c => !string.IsNullOrWhiteSpace(c))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .OrderBy(c => c, StringComparer.OrdinalIgnoreCase));
+            var options = _contactFilterService.BuildCategoryOptions(
+                _allContacts,
+                AllCategoriesLabel);
 
             CategoryFilterCombo.ItemsSource = options;
 
@@ -130,59 +122,23 @@ public partial class MainWindow : Window
 
     private void ApplyFilters(string? selectId = null)
     {
-        var query = SearchBox.Text.Trim();
-        var queryDigits = PhoneHelper.DigitsOnly(query);
-
         var selectedCategory =
             CategoryFilterCombo.SelectedItem as string ?? AllCategoriesLabel;
 
-        var filtered = _allContacts.Where(c =>
-        {
-            if (!string.Equals(
-                selectedCategory,
-                AllCategoriesLabel,
-                StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(
-                    c.Category,
-                    selectedCategory,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-
-            if (string.IsNullOrEmpty(query))
-                return true;
-
-            var textMatch =
-                c.FullName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                c.PhonePrimary.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                c.PhoneSecondary.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                c.Email.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                c.Company.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                c.Category.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                c.Address.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                c.Notes.Contains(query, StringComparison.OrdinalIgnoreCase);
-
-            if (textMatch)
-                return true;
-
-            if (queryDigits.Length >= 3)
-            {
-                return PhoneHelper.DigitsOnly(c.PhonePrimary).Contains(queryDigits) ||
-                       PhoneHelper.DigitsOnly(c.PhoneSecondary).Contains(queryDigits);
-            }
-
-            return false;
-        }).ToList();
+        var filtered = _contactFilterService.FilterContacts(
+            _allContacts,
+            SearchBox.Text,
+            selectedCategory,
+            AllCategoriesLabel);
 
         _filteredContacts.Clear();
 
         foreach (var contact in filtered)
             _filteredContacts.Add(contact);
 
-        CountText.Text = _filteredContacts.Count == _allContacts.Count
-            ? $"{_allContacts.Count} {(_allContacts.Count == 1 ? "contact" : "contacts")}"
-            : $"{_filteredContacts.Count} of {_allContacts.Count}";
+        CountText.Text = _contactFilterService.BuildCountSummary(
+            _filteredContacts.Count,
+            _allContacts.Count);
 
         var targetId =
             selectId ?? (ContactsListView.SelectedItem as Contact)?.Id;
@@ -276,225 +232,10 @@ public partial class MainWindow : Window
 
     private IEnumerable<string> GetExistingCategories()
     {
-        return _allContacts
-            .Select(c => c.Category)
-            .Where(c => !string.IsNullOrWhiteSpace(c));
+        return _contactFilterService.GetExistingCategories(_allContacts);
     }
 
-    // ============================================================
-    // DUPLICATE CONTACT DETECTION
-    // ============================================================
-
-    private IReadOnlyList<DuplicateContactMatch> FindPotentialDuplicates(
-        Contact candidate,
-        string? excludeContactId = null)
-    {
-        return FindPotentialDuplicates(candidate, _allContacts, excludeContactId);
-    }
-
-    private IReadOnlyList<DuplicateContactMatch> FindPotentialDuplicates(
-        Contact candidate,
-        IEnumerable<Contact> contactsToCompare,
-        string? excludeContactId = null)
-    {
-        var matches = new List<DuplicateContactMatch>();
-
-        var candidatePhones = GetNormalizedPhones(candidate);
-        var candidateEmail = NormalizeEmail(candidate.Email);
-        var candidateName = NormalizeName(candidate.FullName);
-
-        foreach (var existing in contactsToCompare)
-        {
-            if (!string.IsNullOrWhiteSpace(excludeContactId) &&
-                string.Equals(
-                    existing.Id,
-                    excludeContactId,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            var reasons = new List<string>();
-
-            var existingPhones = GetNormalizedPhones(existing);
-
-            if (candidatePhones.Overlaps(existingPhones))
-            {
-                reasons.Add("Phone number matches");
-            }
-
-            var existingEmail = NormalizeEmail(existing.Email);
-
-            if (!string.IsNullOrWhiteSpace(candidateEmail) &&
-                string.Equals(
-                    candidateEmail,
-                    existingEmail,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                reasons.Add("Email address matches");
-            }
-
-            var existingName = NormalizeName(existing.FullName);
-
-            if (!string.IsNullOrWhiteSpace(candidateName) &&
-                !string.IsNullOrWhiteSpace(existingName))
-            {
-                var similarity = CalculateNameSimilarity(
-                    candidateName,
-                    existingName);
-
-                if (similarity >= SimilarNameThreshold)
-                {
-                    if (similarity >= 0.999)
-                    {
-                        reasons.Add("Name matches exactly");
-                    }
-                    else
-                    {
-                        reasons.Add(
-                            $"Name is similar ({similarity:P0} match)");
-                    }
-                }
-            }
-
-            if (reasons.Count > 0)
-            {
-                matches.Add(
-                    new DuplicateContactMatch(existing, reasons));
-            }
-        }
-
-        return matches
-            .OrderByDescending(m =>
-                m.Reasons.Any(r =>
-                    r.StartsWith("Phone", StringComparison.Ordinal) ||
-                    r.StartsWith("Email", StringComparison.Ordinal)))
-            .ThenBy(
-                m => m.ExistingContact.FullName,
-                StringComparer.OrdinalIgnoreCase)
-            .ToList();
-    }
-
-    private static HashSet<string> GetNormalizedPhones(Contact contact)
-    {
-        var numbers = new HashSet<string>(StringComparer.Ordinal);
-
-        AddNormalizedPhone(numbers, contact.PhonePrimary);
-        AddNormalizedPhone(numbers, contact.PhoneSecondary);
-
-        return numbers;
-    }
-
-    private static void AddNormalizedPhone(
-        HashSet<string> numbers,
-        string? rawPhone)
-    {
-        var digits = PhoneHelper.DigitsOnly(rawPhone);
-
-        if (string.IsNullOrWhiteSpace(digits))
-            return;
-
-        if (digits.Length == 13 && digits.StartsWith("091"))
-        {
-            digits = digits[3..];
-        }
-        else if (digits.Length == 12 && digits.StartsWith("91"))
-        {
-            digits = digits[2..];
-        }
-        else if (digits.Length == 11 && digits.StartsWith('0'))
-        {
-            digits = digits[1..];
-        }
-
-        if (digits.Length >= 7)
-            numbers.Add(digits);
-    }
-
-    private static string NormalizeEmail(string? email)
-    {
-        return (email ?? string.Empty).Trim();
-    }
-
-    private static string NormalizeName(string? name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-            return string.Empty;
-
-        var decomposed = name
-            .Trim()
-            .Normalize(NormalizationForm.FormD);
-
-        var builder = new StringBuilder();
-
-        foreach (var character in decomposed)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) ==
-                UnicodeCategory.NonSpacingMark)
-            {
-                continue;
-            }
-
-            if (char.IsLetterOrDigit(character))
-            {
-                builder.Append(char.ToUpperInvariant(character));
-            }
-        }
-
-        return builder.ToString();
-    }
-
-    private static double CalculateNameSimilarity(
-        string left,
-        string right)
-    {
-        var maximumLength = Math.Max(left.Length, right.Length);
-
-        if (maximumLength == 0)
-            return 1.0;
-
-        var distance = CalculateLevenshteinDistance(left, right);
-
-        return 1.0 - (double)distance / maximumLength;
-    }
-
-    private static int CalculateLevenshteinDistance(
-        string left,
-        string right)
-    {
-        if (left.Length == 0)
-            return right.Length;
-
-        if (right.Length == 0)
-            return left.Length;
-
-        var previous = Enumerable.Range(
-            0,
-            right.Length + 1).ToArray();
-
-        var current = new int[right.Length + 1];
-
-        for (var i = 1; i <= left.Length; i++)
-        {
-            current[0] = i;
-
-            for (var j = 1; j <= right.Length; j++)
-            {
-                var substitutionCost =
-                    left[i - 1] == right[j - 1] ? 0 : 1;
-
-                current[j] = Math.Min(
-                    Math.Min(
-                        current[j - 1] + 1,
-                        previous[j] + 1),
-                    previous[j - 1] + substitutionCost);
-            }
-
-            (previous, current) = (current, previous);
-        }
-
-        return previous[right.Length];
-    }
+    // DUPLICATE CONTACT DETECTION is handled by DuplicateService.
 
     private bool ConfirmDuplicateSave(
         Contact candidate,
@@ -581,11 +322,7 @@ public partial class MainWindow : Window
                 _currentDbPath,
                 updatedList);
 
-            _allContacts = updatedList
-                .OrderBy(
-                    c => c.FullName,
-                    StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            _allContacts = _contactFilterService.SortContacts(updatedList).ToList();
 
             RefreshCategoryOptions();
             ApplyFilters(selectId);
@@ -621,7 +358,7 @@ public partial class MainWindow : Window
 
         var newContact = dialog.ResultContact;
 
-        var duplicates = FindPotentialDuplicates(newContact);
+        var duplicates = _duplicateService.FindPotentialDuplicates(newContact, _allContacts);
 
         if (!ConfirmDuplicateSave(newContact, duplicates))
         {
@@ -629,23 +366,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        var workingCopy = _allContacts
-            .Select(c => c.Clone())
-            .ToList();
-
-        var usedIds = new HashSet<string>(
-            workingCopy.Select(c => c.Id),
-            StringComparer.OrdinalIgnoreCase);
-
-        newContact.Id = ExcelService.GenerateId(usedIds);
-        newContact.LastUpdated = DateTime.Now;
-
-        workingCopy.Add(newContact);
+        var mutation = _contactStoreService.PrepareAdd(_allContacts, newContact);
 
         SaveWorkingCopy(
-            workingCopy,
-            newContact.Id,
-            $"Added {newContact.FullName}.");
+            mutation.Contacts.ToList(),
+            mutation.SelectedContactId,
+            mutation.SuccessMessage);
     }
 
     private void BtnEdit_Click(object sender, RoutedEventArgs e)
@@ -681,8 +407,9 @@ public partial class MainWindow : Window
 
         var updatedContact = dialog.ResultContact;
 
-        var duplicates = FindPotentialDuplicates(
+        var duplicates = _duplicateService.FindPotentialDuplicates(
             updatedContact,
+            _allContacts,
             selected.Id);
 
         if (!ConfirmDuplicateSave(updatedContact, duplicates))
@@ -691,22 +418,18 @@ public partial class MainWindow : Window
             return;
         }
 
-        var workingCopy = _allContacts
-            .Select(c => c.Clone())
-            .ToList();
+        var mutation = _contactStoreService.PrepareUpdate(
+            _allContacts,
+            selected.Id,
+            updatedContact);
 
-        var index = workingCopy.FindIndex(
-            c => c.Id == selected.Id);
-
-        if (index < 0)
+        if (mutation is null)
             return;
 
-        workingCopy[index] = updatedContact;
-
         SaveWorkingCopy(
-            workingCopy,
-            updatedContact.Id,
-            $"Updated {updatedContact.FullName}.");
+            mutation.Contacts.ToList(),
+            mutation.SelectedContactId,
+            mutation.SuccessMessage);
     }
 
     private void BtnDelete_Click(object sender, RoutedEventArgs e)
@@ -724,15 +447,15 @@ public partial class MainWindow : Window
         if (confirm != MessageBoxResult.Yes)
             return;
 
-        var workingCopy = _allContacts
-            .Where(c => c.Id != selected.Id)
-            .Select(c => c.Clone())
-            .ToList();
+        var mutation = _contactStoreService.PrepareDelete(
+            _allContacts,
+            selected.Id,
+            selected.FullName);
 
         SaveWorkingCopy(
-            workingCopy,
-            null,
-            $"Deleted {selected.FullName}.");
+            mutation.Contacts.ToList(),
+            mutation.SelectedContactId,
+            mutation.SuccessMessage);
     }
 
     // ============================================================
@@ -888,8 +611,11 @@ public partial class MainWindow : Window
         {
             // Read and parse the CSV without modifying the current database.
             var importResult = _csvService.ReadContacts(dialog.FileName);
+            var importPlan = _contactStoreService.PrepareCsvImport(
+                _allContacts,
+                importResult);
 
-            if (importResult.Contacts.Count == 0)
+            if (importPlan.ValidContacts.Count == 0)
             {
                 MessageBox.Show(
                     this,
@@ -901,49 +627,8 @@ public partial class MainWindow : Window
                 return;
             }
 
-            // Assign unique IDs before import.
-            var usedIds = new HashSet<string>(
-                _allContacts.Select(c => c.Id),
-                StringComparer.OrdinalIgnoreCase);
-
-            foreach (var contact in importResult.Contacts)
-            {
-                var importedId = contact.Id.Trim();
-
-                if (string.IsNullOrWhiteSpace(importedId) ||
-                    !usedIds.Add(importedId))
-                {
-                    contact.Id = ExcelService.GenerateId(usedIds);
-                }
-                else
-                {
-                    contact.Id = importedId;
-                }
-            }
-
-            // Check against the existing database and earlier CSV rows.
-            var comparisonContacts = _allContacts.ToList();
-
-            var duplicateDetails =
-                new Dictionary<Contact, IReadOnlyList<DuplicateContactMatch>>();
-
-            foreach (var contact in importResult.Contacts)
-            {
-                var matches = FindPotentialDuplicates(
-                    contact,
-                    comparisonContacts);
-
-                if (matches.Count > 0)
-                {
-                    duplicateDetails[contact] = matches;
-                }
-                else
-                {
-                    comparisonContacts.Add(contact);
-                }
-            }
-
-            // Prepare the import preview.
+            // Prepare the import preview. Merge planning and duplicate policy
+            // decisions are handled by ContactStoreService.
             var preview = new StringBuilder();
 
             preview.AppendLine("CSV IMPORT PREVIEW");
@@ -952,10 +637,10 @@ public partial class MainWindow : Window
             preview.AppendLine();
 
             preview.AppendLine($"CSV data rows: {importResult.DataRows}");
-            preview.AppendLine($"Valid contacts: {importResult.Contacts.Count}");
-            preview.AppendLine($"Blank rows skipped: {importResult.SkippedBlankRows}");
-            preview.AppendLine($"Invalid rows skipped: {importResult.SkippedInvalidRows}");
-            preview.AppendLine($"Possible duplicates: {duplicateDetails.Count}");
+            preview.AppendLine($"Valid contacts: {importPlan.ValidContacts.Count}");
+            preview.AppendLine($"Blank rows skipped: {importPlan.SkippedBlankRows}");
+            preview.AppendLine($"Invalid rows skipped: {importPlan.SkippedInvalidRows}");
+            preview.AppendLine($"Possible duplicates: {importPlan.PossibleDuplicates.Count}");
 
             preview.AppendLine();
             preview.AppendLine("Automatically mapped columns:");
@@ -978,7 +663,7 @@ public partial class MainWindow : Window
             preview.AppendLine("CONTACT PREVIEW");
             preview.AppendLine("--------------------------------");
 
-            foreach (var contact in importResult.Contacts.Take(5))
+            foreach (var contact in importPlan.ValidContacts.Take(5))
             {
                 preview.AppendLine($"Name: {contact.FullName}");
 
@@ -991,24 +676,24 @@ public partial class MainWindow : Window
                 preview.AppendLine();
             }
 
-            if (importResult.Contacts.Count > 5)
+            if (importPlan.ValidContacts.Count > 5)
             {
                 preview.AppendLine(
-                    $"...and {importResult.Contacts.Count - 5} more contact(s).");
+                    $"...and {importPlan.ValidContacts.Count - 5} more contact(s).");
             }
 
-            if (duplicateDetails.Count > 0)
+            if (importPlan.PossibleDuplicates.Count > 0)
             {
                 preview.AppendLine();
                 preview.AppendLine("POSSIBLE DUPLICATES");
                 preview.AppendLine("--------------------------------");
 
-                foreach (var item in duplicateDetails.Take(5))
+                foreach (var item in importPlan.PossibleDuplicates.Take(5))
                 {
                     preview.AppendLine(
-                        $"{item.Key.FullName} may match:");
+                        $"{item.ImportedContact.FullName} may match:");
 
-                    foreach (var match in item.Value.Take(3))
+                    foreach (var match in item.Matches.Take(3))
                     {
                         preview.AppendLine(
                             $"  • {match.ExistingContact.FullName} " +
@@ -1018,10 +703,10 @@ public partial class MainWindow : Window
                     preview.AppendLine();
                 }
 
-                if (duplicateDetails.Count > 5)
+                if (importPlan.PossibleDuplicates.Count > 5)
                 {
                     preview.AppendLine(
-                        $"...and {duplicateDetails.Count - 5} more contact(s) with possible matches.");
+                        $"...and {importPlan.PossibleDuplicates.Count - 5} more contact(s) with possible matches.");
                 }
 
                 preview.AppendLine();
@@ -1044,7 +729,7 @@ public partial class MainWindow : Window
                 preview.ToString(),
                 "CSV Import Preview",
                 MessageBoxButton.YesNoCancel,
-                duplicateDetails.Count > 0
+                importPlan.PossibleDuplicates.Count > 0
                     ? MessageBoxImage.Warning
                     : MessageBoxImage.Information,
                 MessageBoxResult.Cancel);
@@ -1056,7 +741,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            if (duplicateDetails.Count == 0 &&
+            if (importPlan.PossibleDuplicates.Count == 0 &&
                 confirmation != MessageBoxResult.Yes)
             {
                 SetStatus("CSV import cancelled.");
@@ -1065,16 +750,13 @@ public partial class MainWindow : Window
 
             // YES: Skip possible duplicates.
             // NO: Import all valid contacts.
-            var contactsToImport = confirmation == MessageBoxResult.Yes
-                ? importResult.Contacts
-                    .Where(c => !duplicateDetails.ContainsKey(c))
-                    .ToList()
-                : importResult.Contacts;
+            var duplicatePolicy = confirmation == MessageBoxResult.Yes
+                ? DuplicateImportPolicy.SkipPossibleDuplicates
+                : DuplicateImportPolicy.IncludeAll;
 
-            var skippedDuplicates =
-                importResult.Contacts.Count - contactsToImport.Count;
+            var summary = importPlan.GetSummary(duplicatePolicy);
 
-            if (contactsToImport.Count == 0)
+            if (summary.ImportedCount == 0)
             {
                 MessageBox.Show(
                     this,
@@ -1088,21 +770,19 @@ public partial class MainWindow : Window
                 return;
             }
 
-            // Only save after the user confirms the preview.
-            var workingCopy = _allContacts
-                .Select(c => c.Clone())
+            // Prepare a new list. The current list is only replaced by
+            // SaveWorkingCopy after ExcelService.SaveAll succeeds.
+            var workingCopy = importPlan
+                .MergeWith(_allContacts, duplicatePolicy)
                 .ToList();
-
-            workingCopy.AddRange(
-                contactsToImport.Select(c => c.Clone()));
 
             SaveWorkingCopy(
                 workingCopy,
                 null,
-                $"Imported {contactsToImport.Count} contact(s). " +
-                $"Skipped {skippedDuplicates} possible duplicate(s), " +
-                $"{importResult.SkippedInvalidRows} invalid row(s), " +
-                $"and {importResult.SkippedBlankRows} blank row(s).");
+                $"Imported {summary.ImportedCount} contact(s). " +
+                $"Skipped {summary.SkippedDuplicateCount} possible duplicate(s), " +
+                $"{summary.InvalidRowCount} invalid row(s), " +
+                $"and {summary.BlankRowCount} blank row(s).");
         }
         catch (Exception ex)
         {

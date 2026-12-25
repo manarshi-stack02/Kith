@@ -25,6 +25,7 @@ public sealed class SettingsService
     private AppTheme _theme = AppTheme.WarmPaper;
     private List<string> _customCategories = [];
     private string _defaultIsdIso2 = "IN";
+    private ContactShareFormat _lastShareFormat = ContactShareFormat.FormattedCard;
 
     public SettingsService()
         : this(
@@ -162,6 +163,22 @@ public sealed class SettingsService
             ? iso2.Trim().ToUpperInvariant()
             : "IN";
 
+    public ContactShareFormat LastShareFormat
+    {
+        get => _lastShareFormat;
+        set
+        {
+            if (!Enum.IsDefined(value))
+                value = ContactShareFormat.FormattedCard;
+
+            if (_lastShareFormat == value)
+                return;
+
+            _lastShareFormat = value;
+            SaveSettings();
+        }
+    }
+
     public AppTheme Theme
     {
         get => _theme;
@@ -223,7 +240,8 @@ public sealed class SettingsService
                 MinimizeToTrayOnClose = _minimizeToTrayOnClose,
                 Theme = _theme.ToString(),
                 CustomCategories = _customCategories.ToList(),
-                DefaultIsdIso2 = _defaultIsdIso2
+                DefaultIsdIso2 = _defaultIsdIso2,
+                LastShareFormat = _lastShareFormat.ToString()
             };
 
             File.WriteAllText(
@@ -274,6 +292,13 @@ public sealed class SettingsService
                         .CleanCustomCategories(document.CustomCategories)
                         .ToList();
                     _defaultIsdIso2 = NormalizeIso2(document.DefaultIsdIso2);
+                    _lastShareFormat = Enum.TryParse<ContactShareFormat>(
+                        document.LastShareFormat,
+                        ignoreCase: true,
+                        out var lastShareFormat) &&
+                        Enum.IsDefined(lastShareFormat)
+                            ? lastShareFormat
+                            : ContactShareFormat.FormattedCard;
                     return;
                 }
             }
@@ -287,6 +312,7 @@ public sealed class SettingsService
         _theme = AppTheme.WarmPaper;
         _customCategories = [];
         _defaultIsdIso2 = "IN";
+        _lastShareFormat = ContactShareFormat.FormattedCard;
 
         foreach (var legacySettingsPath in _legacySettingsFilePaths)
         {
@@ -328,5 +354,7 @@ public sealed class SettingsService
         public List<string>? CustomCategories { get; set; } = [];
 
         public string? DefaultIsdIso2 { get; set; } = "IN";
+
+        public string? LastShareFormat { get; set; } = nameof(ContactShareFormat.FormattedCard);
     }
 }

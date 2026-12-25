@@ -18,6 +18,9 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\kith.ico" />
+    <Content Include="Assets\kith.ico"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
     <Resource Include="Assets\kith-icon.png" />
     <Resource Include="Assets\kith-logo.png" />
     <EmbeddedResource Include="Assets\isd-codes.json" />

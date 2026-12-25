@@ -14,6 +14,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using System.Windows.Media.Imaging;
 
 namespace Kith.Views;
@@ -33,19 +35,25 @@ public partial class MainWindow : Window
     private readonly DuplicateService _duplicateService = new();
     private readonly ContactFilterService _contactFilterService = new();
     private readonly CategoryCatalogService _categoryCatalogService = new();
+    private readonly ContactShareService _contactShareService = new();
     private readonly ContactStoreService _contactStoreService;
     private readonly WorkbookWatcherService _workbookWatcherService = new();
     private readonly GlobalHotkeyService _globalHotkeyService = new();
     private readonly ObservableCollection<Contact> _filteredContacts = new();
 
     private TrayIconService _trayIconService = null!;
-    private SettingsDialog? _settingsDialog;
     private QuickSearchWindow? _quickSearchWindow;
+    private readonly HashSet<string> _selectedContactIds = new(StringComparer.OrdinalIgnoreCase);
     private List<Contact> _allContacts = new();
 
     private string _currentDbPath = string.Empty;
     private bool _isUpdatingFilters;
     private bool _isLoadingSettings = true;
+    private bool _isSelectionMode;
+    private bool _isUpdatingBulkSelection;
+    private bool _isSettingsDrawerOpen;
+    private bool _isContactDrawerOpen;
+    private Contact? _editingContact;
     private bool _hasPendingExternalChange;
     private bool _trayBalloonShown;
     private bool _isExiting;
@@ -55,6 +63,18 @@ public partial class MainWindow : Window
         _contactStoreService = new ContactStoreService(_duplicateService);
         _currentDbPath = _settingsService.DefaultDatabasePath;
         InitializeComponent();
+
+        SettingsPanelControl.Initialize(_settingsService, _currentDbPath);
+        SettingsPanelControl.CloseRequested += (_, _) => CloseSettingsDrawer();
+        SettingsPanelControl.OpenFolderRequested += (_, _) => BtnOpenFolder_Click(this, new RoutedEventArgs());
+        SettingsPanelControl.OpenDatabaseRequested += (_, _) => BtnOpenDb_Click(this, new RoutedEventArgs());
+        SettingsPanelControl.NewDatabaseRequested += (_, _) => BtnNewDb_Click(this, new RoutedEventArgs());
+        SettingsPanelControl.RefreshRequested += (_, _) => BtnRefresh_Click(this, new RoutedEventArgs());
+        SettingsPanelControl.ImportCsvRequested += (_, _) => BtnImportCsv_Click(this, new RoutedEventArgs());
+        SettingsPanelControl.ExportCsvRequested += (_, _) => BtnExportCsv_Click(this, new RoutedEventArgs());
+        SettingsPanelControl.ImportVCardRequested += (_, _) => BtnImportVCard_Click(this, new RoutedEventArgs());
+        SettingsPanelControl.ExportVCardRequested += (_, _) => BtnExportVCard_Click(this, new RoutedEventArgs());
+        SettingsPanelControl.NormalizePhoneNumbersRequested += (_, _) => RunPhoneNumberNormalisation();
 
         ((App)Application.Current).ThemeService.ApplyWindowTitleBar(this);
         ThemeComboBox.SelectedValue = _settingsService.Theme.ToString();
@@ -78,50 +98,66 @@ public partial class MainWindow : Window
 
         Loaded += MainWindow_Loaded;
         SourceInitialized += MainWindow_SourceInitialized;
+        ContentRendered += MainWindow_ContentRendered;
     }
 
-    private void BtnSettings_Click(object sender, RoutedEventArgs e)
+    private void BtnSettings_Click(object sender, RoutedEventArgs e) =>
+        OpenSettingsDrawer();
+
+    private void OpenSettingsDrawer()
     {
-        var dialog = new SettingsDialog(_currentDbPath, _settingsService) { Owner = this };
-        _settingsDialog = dialog;
+        if (_isSettingsDrawerOpen)
+            return;
 
-        dialog.OpenDatabaseRequested += (_, _) =>
-        {
-            BtnOpenDb_Click(this, new RoutedEventArgs());
-            dialog.UpdateDatabasePath(_currentDbPath);
-        };
-        dialog.NewDatabaseRequested += (_, _) =>
-        {
-            BtnNewDb_Click(this, new RoutedEventArgs());
-            dialog.UpdateDatabasePath(_currentDbPath);
-        };
-        dialog.RefreshRequested += (_, _) =>
-        {
-            BtnRefresh_Click(this, new RoutedEventArgs());
-            dialog.UpdateDatabasePath(_currentDbPath);
-        };
-        dialog.ImportCsvRequested += (_, _) => BtnImportCsv_Click(this, new RoutedEventArgs());
-        dialog.ExportCsvRequested += (_, _) => BtnExportCsv_Click(this, new RoutedEventArgs());
-        dialog.ImportVCardRequested += (_, _) => BtnImportVCard_Click(this, new RoutedEventArgs());
-        dialog.ExportVCardRequested += (_, _) => BtnExportVCard_Click(this, new RoutedEventArgs());
-        dialog.OpenFolderRequested += (_, _) => BtnOpenFolder_Click(this, new RoutedEventArgs());
-        dialog.NormalizePhoneNumbersRequested += (_, _) => RunPhoneNumberNormalisation();
+        _isSettingsDrawerOpen = true;
+        SettingsPanelControl.RefreshCustomCategories();
+        SettingsDrawerOverlay.Visibility = Visibility.Visible;
+        SettingsDrawerOverlay.Opacity = 0;
+        SettingsDrawerTranslate.X = 440;
 
-        try
+        var duration = TimeSpan.FromMilliseconds(230);
+        SettingsDrawerOverlay.BeginAnimation(UIElement.OpacityProperty,
+            new DoubleAnimation(0, 1, duration));
+        SettingsDrawerTranslate.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(440, 0, duration)
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+    }
+
+    private void CloseSettingsDrawer()
+    {
+        if (!_isSettingsDrawerOpen)
+            return;
+
+        var duration = TimeSpan.FromMilliseconds(190);
+        var slide = new DoubleAnimation(0, 440, duration)
         {
-            dialog.ShowDialog();
-        }
-        finally
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        var fade = new DoubleAnimation(1, 0, duration);
+        fade.Completed += (_, _) =>
         {
-            _settingsDialog = null;
+            SettingsDrawerOverlay.Visibility = Visibility.Collapsed;
+            _isSettingsDrawerOpen = false;
+            SettingsPanelControl.RefreshCustomCategories();
             RefreshCategoryOptions();
-        }
+        };
+
+        SettingsDrawerOverlay.BeginAnimation(UIElement.OpacityProperty, fade);
+        SettingsDrawerTranslate.BeginAnimation(TranslateTransform.XProperty, slide);
+    }
+
+    private void SettingsBackdrop_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        CloseSettingsDrawer();
     }
 
     private void RunPhoneNumberNormalisation()
     {
         var preview = _phoneNormalizationService.BuildPreview(_allContacts);
-        var dialogOwner = (Window?)_settingsDialog ?? this;
+        var dialogOwner = this;
 
         if (preview.Count == 0)
         {
@@ -138,7 +174,7 @@ public partial class MainWindow : Window
 
         var dialog = new PhoneNormalizeDialog(preview)
         {
-            Owner = dialogOwner
+            Owner = this
         };
 
         if (dialog.ShowDialog() != true)
@@ -214,6 +250,27 @@ public partial class MainWindow : Window
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && _isSettingsDrawerOpen)
+        {
+            e.Handled = true;
+            CloseSettingsDrawer();
+            return;
+        }
+
+        if (e.Key == Key.Escape && _isContactDrawerOpen)
+        {
+            e.Handled = true;
+            CloseContactDrawer();
+            return;
+        }
+
+        if (e.Key == Key.Escape && _isSelectionMode)
+        {
+            e.Handled = true;
+            SetSelectionMode(false);
+            return;
+        }
+
         if (e.Key != Key.F5)
             return;
 
@@ -250,6 +307,10 @@ public partial class MainWindow : Window
         var loaded = _excelService.LoadContacts(path);
 
         _allContacts = loaded;
+        var loadedIds = _allContacts
+            .Select(contact => contact.Id)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _selectedContactIds.RemoveWhere(id => !loadedIds.Contains(id));
         _currentDbPath = Path.GetFullPath(path);
 
         _settingsService.SaveLastDatabasePath(_currentDbPath);
@@ -268,7 +329,7 @@ public partial class MainWindow : Window
     private void UpdateDbPathLabels()
     {
         DbFileNameText.Text = Path.GetFileName(_currentDbPath);
-        _settingsDialog?.UpdateDatabasePath(_currentDbPath);
+        SettingsPanelControl.UpdateDatabasePath(_currentDbPath);
     }
 
     private void RefreshCategoryOptions()
@@ -280,10 +341,9 @@ public partial class MainWindow : Window
             var previous =
                 CategoryFilterCombo.SelectedItem as string ?? AllCategoriesLabel;
 
-            var options = new[] { AllCategoriesLabel }
-                .Concat(_categoryCatalogService.BuildCombinedCategories(
-                    _settingsService.CustomCategories,
-                    _contactFilterService.GetExistingCategories(_allContacts)))
+            // Only show categories actually present in the loaded workbook.
+            var options = _contactFilterService
+                .BuildCategoryOptions(_allContacts, AllCategoriesLabel)
                 .ToList();
 
             CategoryFilterCombo.ItemsSource = options;
@@ -304,6 +364,11 @@ public partial class MainWindow : Window
 
     private void ApplyFilters(string? selectId = null)
     {
+        var loadedIds = _allContacts
+            .Select(contact => contact.Id)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _selectedContactIds.RemoveWhere(id => !loadedIds.Contains(id));
+
         var selectedCategory =
             CategoryFilterCombo.SelectedItem as string ?? AllCategoriesLabel;
 
@@ -317,6 +382,8 @@ public partial class MainWindow : Window
 
         foreach (var contact in filtered)
             _filteredContacts.Add(contact);
+
+        RefreshVisibleBulkCheckBoxes();
 
         CountText.Text = _contactFilterService.BuildCountSummary(
             _filteredContacts.Count,
@@ -350,6 +417,9 @@ public partial class MainWindow : Window
 
         EmptyStatePanel.Visibility = Visibility.Collapsed;
         DetailPanel.Visibility = Visibility.Visible;
+        Dispatcher.BeginInvoke(
+            DispatcherPriority.Loaded,
+            new Action(() => DetailPanel.ScrollToTop()));
 
         AvatarText.Text = contact.Initials;
         if (contact.PhotoImage is BitmapSource detailPhoto)
@@ -515,7 +585,7 @@ public partial class MainWindow : Window
     // SAVE CONTACTS
     // ============================================================
 
-    private void SaveWorkingCopy(
+    private bool SaveWorkingCopy(
         List<Contact> updatedList,
         string? selectId,
         string successMessage)
@@ -538,6 +608,7 @@ public partial class MainWindow : Window
 
             SetStatus(
                 $"{successMessage} Backup: {Path.GetFileName(backupPath)}");
+            return true;
         }
         catch (Exception ex)
         {
@@ -549,6 +620,7 @@ public partial class MainWindow : Window
                 "Save Failed",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
+            return false;
         }
     }
 
@@ -557,39 +629,11 @@ public partial class MainWindow : Window
         if (!ConfirmPendingExternalChange())
             return;
 
-        var dialog = new ContactDialog(GetExistingCategories(), _settingsService)
-        {
-            Owner = this
-        };
-
-        var dialogResult = dialog.ShowDialog();
-        RefreshCategoryOptions();
-
-        if (dialogResult != true || dialog.ResultContact is null)
-            return;
-
-        var newContact = dialog.ResultContact;
-
-        var duplicates = _duplicateService.FindPotentialDuplicates(newContact, _allContacts);
-
-        if (!ConfirmDuplicateSave(newContact, duplicates))
-        {
-            SetStatus("Adding contact cancelled.");
-            return;
-        }
-
-        var mutation = _contactStoreService.PrepareAdd(_allContacts, newContact);
-
-        SaveWorkingCopy(
-            mutation.Contacts.ToList(),
-            mutation.SelectedContactId,
-            mutation.SuccessMessage);
+        OpenContactDrawer(existing: null);
     }
 
-    private void BtnEdit_Click(object sender, RoutedEventArgs e)
-    {
+    private void BtnEdit_Click(object sender, RoutedEventArgs e) =>
         EditSelectedContact();
-    }
 
     private void ContactsListView_MouseDoubleClick(
         object sender,
@@ -607,74 +651,124 @@ public partial class MainWindow : Window
         if (!ConfirmPendingExternalChange())
             return;
 
-        var dialog = new ContactDialog(
-            GetExistingCategories(),
-            _settingsService,
-            selected)
-        {
-            Owner = this
-        };
+        OpenContactDrawer(selected);
+    }
 
-        var dialogResult = dialog.ShowDialog();
-        RefreshCategoryOptions();
-
-        if (dialogResult != true || dialog.ResultContact is null)
+    private void OpenContactDrawer(Contact? existing)
+    {
+        if (_isContactDrawerOpen)
             return;
 
-        var updatedContact = dialog.ResultContact;
+        _editingContact = existing;
+        var panel = new ContactPanel(GetExistingCategories(), _settingsService, existing);
+        panel.SaveRequested += ContactPanel_SaveRequested;
+        panel.CancelRequested += (_, _) => CloseContactDrawer();
 
-        var duplicates = _duplicateService.FindPotentialDuplicates(
-            updatedContact,
-            _allContacts,
-            selected.Id);
+        ContactDrawerContent.Content = panel;
+        ContactDrawerOverlay.Visibility = Visibility.Visible;
+        ContactDrawerOverlay.Opacity = 0;
+        ContactDrawerTranslate.X = 560;
+        _isContactDrawerOpen = true;
 
-        if (!ConfirmDuplicateSave(updatedContact, duplicates))
+        var duration = TimeSpan.FromMilliseconds(230);
+        ContactDrawerOverlay.BeginAnimation(
+            UIElement.OpacityProperty,
+            new DoubleAnimation(0, 1, duration));
+        ContactDrawerTranslate.BeginAnimation(
+            TranslateTransform.XProperty,
+            new DoubleAnimation(560, 0, duration)
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+    }
+
+    private void CloseContactDrawer()
+    {
+        if (!_isContactDrawerOpen)
+            return;
+
+        var duration = TimeSpan.FromMilliseconds(190);
+        var slide = new DoubleAnimation(0, 560, duration)
         {
-            SetStatus("Contact update cancelled.");
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        var fade = new DoubleAnimation(1, 0, duration);
+        fade.Completed += (_, _) =>
+        {
+            ContactDrawerOverlay.Visibility = Visibility.Collapsed;
+            ContactDrawerContent.Content = null;
+            _editingContact = null;
+            _isContactDrawerOpen = false;
+            RefreshCategoryOptions();
+        };
+
+        ContactDrawerOverlay.BeginAnimation(UIElement.OpacityProperty, fade);
+        ContactDrawerTranslate.BeginAnimation(TranslateTransform.XProperty, slide);
+    }
+
+    private void ContactBackdrop_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        CloseContactDrawer();
+    }
+
+    private void ContactPanel_SaveRequested(Contact contact)
+    {
+        if (!ConfirmPendingExternalChange())
+            return;
+
+        if (_editingContact is null)
+        {
+            var duplicates = _duplicateService.FindPotentialDuplicates(contact, _allContacts);
+            if (!ConfirmDuplicateSave(contact, duplicates))
+            {
+                SetStatus("Adding contact not saved. Review the form and try again.");
+                return;
+            }
+
+            var addMutation = _contactStoreService.PrepareAdd(_allContacts, contact);
+            if (SaveWorkingCopy(
+                    addMutation.Contacts.ToList(),
+                    addMutation.SelectedContactId,
+                    addMutation.SuccessMessage))
+            {
+                CloseContactDrawer();
+            }
+
             return;
         }
 
-        var mutation = _contactStoreService.PrepareUpdate(
+        var existingId = _editingContact.Id;
+        var potentialDuplicates = _duplicateService.FindPotentialDuplicates(
+            contact,
             _allContacts,
-            selected.Id,
-            updatedContact);
+            existingId);
+        if (!ConfirmDuplicateSave(contact, potentialDuplicates))
+        {
+            SetStatus("Contact changes not saved. Review the form and try again.");
+            return;
+        }
 
-        if (mutation is null)
+        var updateMutation = _contactStoreService.PrepareUpdate(
+            _allContacts,
+            existingId,
+            contact);
+        if (updateMutation is null)
             return;
 
-        SaveWorkingCopy(
-            mutation.Contacts.ToList(),
-            mutation.SelectedContactId,
-            mutation.SuccessMessage);
+        if (SaveWorkingCopy(
+                updateMutation.Contacts.ToList(),
+                updateMutation.SelectedContactId,
+                updateMutation.SuccessMessage))
+        {
+            CloseContactDrawer();
+        }
     }
 
     private void BtnDelete_Click(object sender, RoutedEventArgs e)
     {
-        if (ContactsListView.SelectedItem is not Contact selected)
-            return;
-
-        if (!ConfirmPendingExternalChange())
-            return;
-
-        var confirm = MessageBox.Show(
-            this,
-            $"Delete \"{selected.FullName}\" from {Path.GetFileName(_currentDbPath)}?",
-            "Confirm Delete",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
-
-        if (confirm != MessageBoxResult.Yes)
-            return;
-
-        var mutation = _contactStoreService.PrepareDelete(
-            _allContacts,
-            selected.Id,
-            selected.FullName);
-
-        SaveWorkingCopy(
-            mutation.Contacts.ToList(),
-            mutation.SelectedContactId,
-            mutation.SuccessMessage);
+        if (ContactsListView.SelectedItem is Contact selected)
+            DeleteContact(selected);
     }
 
     // ============================================================
@@ -690,7 +784,7 @@ public partial class MainWindow : Window
             InitialDirectory = Path.GetDirectoryName(_currentDbPath)
         };
 
-        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog(this) != true)
             return;
 
         try
@@ -720,7 +814,7 @@ public partial class MainWindow : Window
             InitialDirectory = Path.GetDirectoryName(_currentDbPath)
         };
 
-        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog(this) != true)
             return;
 
         try
@@ -803,7 +897,7 @@ public partial class MainWindow : Window
             FileName = Path.GetFileNameWithoutExtension(_currentDbPath) + ".csv"
         };
 
-        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog(this) != true)
             return;
 
         try
@@ -820,7 +914,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"CSV export failed: {ex.Message}", true);
-            MessageBox.Show((Window?)_settingsDialog ?? this, ex.Message, "CSV Export Failed",
+            MessageBox.Show(this, ex.Message, "CSV Export Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -836,7 +930,7 @@ public partial class MainWindow : Window
             FileName = Path.GetFileNameWithoutExtension(_currentDbPath) + ".vcf"
         };
 
-        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog(this) != true)
             return;
 
         try
@@ -853,7 +947,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"vCard export failed: {ex.Message}", true);
-            MessageBox.Show((Window?)_settingsDialog ?? this, ex.Message, "vCard Export Failed",
+            MessageBox.Show(this, ex.Message, "vCard Export Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -870,7 +964,7 @@ public partial class MainWindow : Window
             Multiselect = false
         };
 
-        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog(this) != true)
             return;
 
         try
@@ -895,7 +989,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"CSV import failed: {ex.Message}", true);
-            MessageBox.Show((Window?)_settingsDialog ?? this, ex.Message, "CSV Import Failed",
+            MessageBox.Show(this, ex.Message, "CSV Import Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -912,7 +1006,7 @@ public partial class MainWindow : Window
             Multiselect = false
         };
 
-        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog(this) != true)
             return;
 
         try
@@ -930,7 +1024,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"vCard import failed: {ex.Message}", true);
-            MessageBox.Show((Window?)_settingsDialog ?? this, ex.Message, "vCard Import Failed",
+            MessageBox.Show(this, ex.Message, "vCard Import Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -948,7 +1042,7 @@ public partial class MainWindow : Window
                 : "No valid contacts were found in the selected file.\n\n" +
                   string.Join("\n", details);
 
-            MessageBox.Show((Window?)_settingsDialog ?? this, message, $"{sourceLabel} Import",
+            MessageBox.Show(this, message, $"{sourceLabel} Import",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             SetStatus($"No contacts imported from {sourceLabel}.");
             return;
@@ -960,7 +1054,7 @@ public partial class MainWindow : Window
             filePath,
             details)
         {
-            Owner = (Window?)_settingsDialog ?? this
+            Owner = this
         };
 
         if (review.ShowDialog() != true ||
@@ -1022,7 +1116,7 @@ public partial class MainWindow : Window
             FileName = $"{SanitizeFileName(contact.FullName)}.vcf"
         };
 
-        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog(this) != true)
             return;
 
         try
@@ -1033,7 +1127,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"vCard export failed: {ex.Message}", true);
-            MessageBox.Show((Window?)_settingsDialog ?? this, ex.Message, "vCard Export Failed",
+            MessageBox.Show(this, ex.Message, "vCard Export Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -1081,7 +1175,7 @@ public partial class MainWindow : Window
             Multiselect = false
         };
 
-        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) == true)
+        if (dialog.ShowDialog(this) == true)
             SavePhotoForContact(selected, dialog.FileName);
     }
 
@@ -1175,12 +1269,23 @@ public partial class MainWindow : Window
     {
         var hwnd = new WindowInteropHelper(this).EnsureHandle();
 
+        // Apply once when the HWND is created. It is applied again after the
+        // first render because WPF may reset its native icon during startup.
+        _ = WindowIconHelper.ApplyExecutableIcon(hwnd);
+
         if (!_globalHotkeyService.TryRegister(hwnd, out var errorMessage))
         {
             SetStatus(
                 $"Global Quick Search shortcut is unavailable ({errorMessage}). Use the tray menu to search.",
                 true);
         }
+    }
+
+
+    private void MainWindow_ContentRendered(object? sender, EventArgs e)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        _ = WindowIconHelper.ApplyExecutableIcon(hwnd);
     }
 
     private void TrayIconService_OpenRequested(object? sender, EventArgs e) =>
@@ -1380,7 +1485,7 @@ public partial class MainWindow : Window
         if (!_hasPendingExternalChange)
             return true;
 
-        var dialogOwner = (Window?)_settingsDialog ?? this;
+        var dialogOwner = this;
         var result = MessageBox.Show(
             dialogOwner,
             "The Excel workbook has changed outside Kith.\n\n" +
@@ -1601,6 +1706,455 @@ public partial class MainWindow : Window
         SelectionChangedEventArgs e)
     {
         UpdateDetailPanel(ContactsListView.SelectedItem as Contact);
+    }
+
+    // ============================================================
+    // CONTACT MULTI-SELECT AND BULK ACTIONS
+    // ============================================================
+
+    private void SelectionModeButton_Click(object sender, RoutedEventArgs e) =>
+        SetSelectionMode(!_isSelectionMode);
+
+    private void SetSelectionMode(bool enabled, string? preselectedContactId = null)
+    {
+        _isSelectionMode = enabled;
+        if (!enabled)
+            _selectedContactIds.Clear();
+        else if (!string.IsNullOrWhiteSpace(preselectedContactId))
+            _selectedContactIds.Add(preselectedContactId);
+
+        SelectionModeButton.Content = enabled ? "Done" : "Select";
+        SelectionActionsPanel.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        UpdateBulkSelectionUI();
+        RefreshVisibleBulkCheckBoxes();
+    }
+
+    private void SelectAllClearButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_isSelectionMode)
+            return;
+
+        var visibleIds = _filteredContacts.Select(contact => contact.Id).ToList();
+        var allVisibleSelected = visibleIds.Count > 0 &&
+                                 visibleIds.All(id => _selectedContactIds.Contains(id));
+
+        if (allVisibleSelected)
+            _selectedContactIds.Clear();
+        else
+            _selectedContactIds.UnionWith(visibleIds);
+
+        UpdateBulkSelectionUI();
+        RefreshVisibleBulkCheckBoxes();
+    }
+
+    private void BulkSelectCheckBox_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox checkBox)
+            return;
+
+        _isUpdatingBulkSelection = true;
+        try
+        {
+            checkBox.Visibility = _isSelectionMode ? Visibility.Visible : Visibility.Collapsed;
+            checkBox.IsChecked = checkBox.DataContext is Contact contact &&
+                                 _selectedContactIds.Contains(contact.Id);
+        }
+        finally
+        {
+            _isUpdatingBulkSelection = false;
+        }
+    }
+
+    private void BulkSelectCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isUpdatingBulkSelection ||
+            sender is not CheckBox checkBox ||
+            checkBox.DataContext is not Contact contact)
+        {
+            return;
+        }
+
+        if (checkBox.IsChecked == true)
+            _selectedContactIds.Add(contact.Id);
+        else
+            _selectedContactIds.Remove(contact.Id);
+
+        UpdateBulkSelectionUI();
+    }
+
+    private void ContactRow_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isSelectionMode ||
+            FindAncestor<CheckBox>(e.OriginalSource as DependencyObject) is not null)
+        {
+            return;
+        }
+
+        var listItem = FindAncestor<ListViewItem>(e.OriginalSource as DependencyObject);
+        if (listItem?.DataContext is not Contact contact)
+            return;
+
+        ToggleBulkContact(contact);
+        e.Handled = true;
+    }
+
+    private void ToggleBulkContact(Contact contact)
+    {
+        if (!_isSelectionMode)
+            return;
+
+        if (!_selectedContactIds.Add(contact.Id))
+            _selectedContactIds.Remove(contact.Id);
+
+        UpdateBulkSelectionUI();
+        RefreshVisibleBulkCheckBoxes();
+    }
+
+    private void UpdateBulkSelectionUI()
+    {
+        var count = _selectedContactIds.Count;
+        SelectedCountBadge.Text = $"{count} selected";
+        BulkShareButton.Content = $"Share ({count})";
+        BulkDeleteButton.Content = $"Delete ({count})";
+        BulkActionBar.Visibility = _isSelectionMode && count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        var visibleIds = _filteredContacts.Select(contact => contact.Id).ToList();
+        var allVisibleSelected = visibleIds.Count > 0 &&
+                                 visibleIds.All(id => _selectedContactIds.Contains(id));
+        SelectAllClearButton.Content = allVisibleSelected ? "Clear" : "Select All";
+    }
+
+    private void RefreshVisibleBulkCheckBoxes()
+    {
+        if (!IsLoaded)
+            return;
+
+        ContactsListView.UpdateLayout();
+        _isUpdatingBulkSelection = true;
+        try
+        {
+            foreach (var item in _filteredContacts)
+            {
+                if (ContactsListView.ItemContainerGenerator.ContainerFromItem(item) is not ListViewItem container)
+                    continue;
+
+                var checkBox = FindVisualChild<CheckBox>(container);
+                if (checkBox is null)
+                    continue;
+
+                checkBox.Visibility = _isSelectionMode ? Visibility.Visible : Visibility.Collapsed;
+                checkBox.IsChecked = _selectedContactIds.Contains(item.Id);
+            }
+        }
+        finally
+        {
+            _isUpdatingBulkSelection = false;
+        }
+
+        UpdateBulkSelectionUI();
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is T target)
+                return target;
+
+            var nested = FindVisualChild<T>(child);
+            if (nested is not null)
+                return nested;
+        }
+
+        return null;
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? current) where T : DependencyObject
+    {
+        while (current is not null)
+        {
+            if (current is T target)
+                return target;
+
+            current = current is Visual || current is System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(current)
+                : LogicalTreeHelper.GetParent(current);
+        }
+
+        return null;
+    }
+
+    private void BulkDeleteButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedContactIds.Count == 0 || !ConfirmPendingExternalChange())
+            return;
+
+        var selectedContacts = _allContacts
+            .Where(contact => _selectedContactIds.Contains(contact.Id))
+            .ToList();
+        if (selectedContacts.Count == 0)
+            return;
+
+        var displayedNames = selectedContacts.Take(5).Select(contact => contact.FullName).ToList();
+        var nameText = string.Join(", ", displayedNames);
+        if (selectedContacts.Count > displayedNames.Count)
+            nameText += $", and {selectedContacts.Count - displayedNames.Count} more";
+
+        var confirm = MessageBox.Show(
+            this,
+            $"Delete {selectedContacts.Count} selected contacts ({nameText})? A backup will be saved.",
+            "Confirm Bulk Delete",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No);
+
+        if (confirm != MessageBoxResult.Yes)
+            return;
+
+        var result = _contactStoreService.DeleteContacts(_allContacts, _selectedContactIds);
+        if (result.RemovedCount == 0)
+        {
+            SetSelectionMode(false);
+            SetStatus("No selected contacts were found.");
+            return;
+        }
+
+        try
+        {
+            using (_workbookWatcherService.SuppressInternalWrites())
+                _ = _excelService.SaveAll(_currentDbPath, result.Contacts);
+
+            _allContacts = _contactFilterService.SortContacts(result.Contacts).ToList();
+            _selectedContactIds.Clear();
+            SetSelectionMode(false);
+            RefreshCategoryOptions();
+            ApplyFilters();
+            SetStatus($"Deleted {result.RemovedCount} contact(s). Backup saved.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Bulk delete failed: {ex.Message}", true);
+            MessageBox.Show(this, ex.Message, "Bulk Delete Failed",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    // ============================================================
+    // FORMATTED CONTACT SHARING
+    // ============================================================
+
+    private static ContactShareFormat ParseShareFormat(object? value) =>
+        value is string raw &&
+        Enum.TryParse<ContactShareFormat>(raw, ignoreCase: true, out var format) &&
+        Enum.IsDefined(format)
+            ? format
+            : ContactShareFormat.FormattedCard;
+
+    private static string GetShareFormatLabel(ContactShareFormat format) =>
+        format switch
+        {
+            ContactShareFormat.FormattedCard => "Formatted Card",
+            ContactShareFormat.NameAndPhone => "Name & Phone Only",
+            ContactShareFormat.CompactOneLiner => "Compact One-Liner",
+            ContactShareFormat.FullDetails => "Full Details",
+            _ => "Formatted Card"
+        };
+
+    private void DetailShareButton_Click(object sender, RoutedEventArgs e) =>
+        OpenButtonContextMenu(sender);
+
+    private void BulkShareButton_Click(object sender, RoutedEventArgs e) =>
+        OpenButtonContextMenu(sender);
+
+    private static void OpenButtonContextMenu(object sender)
+    {
+        if (sender is not Button button || button.ContextMenu is not ContextMenu menu)
+            return;
+
+        menu.PlacementTarget = button;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    private void DetailShareMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (ContactsListView.SelectedItem is Contact contact)
+            CopyContactForSharing(contact, ParseShareFormat((sender as MenuItem)?.Tag));
+    }
+
+    private void BulkShareMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        var contacts = _allContacts.Where(contact => _selectedContactIds.Contains(contact.Id)).ToList();
+        CopyContactsForSharing(contacts, ParseShareFormat((sender as MenuItem)?.Tag));
+    }
+
+    private void ContactRowShareMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        var contact = GetContextMenuContact(sender);
+        if (contact is not null)
+            CopyContactForSharing(contact, ParseShareFormat((sender as MenuItem)?.Tag));
+    }
+
+    private void ContactRowEditMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        var contact = GetContextMenuContact(sender);
+        if (contact is null)
+            return;
+
+        ContactsListView.SelectedItem =
+            _filteredContacts.FirstOrDefault(item => item.Id == contact.Id);
+        EditSelectedContact();
+    }
+
+    private void ContactRowSelectMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (GetContextMenuContact(sender) is Contact contact)
+            SetSelectionMode(true, contact.Id);
+    }
+
+    private void ContactRowDeleteMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (GetContextMenuContact(sender) is Contact contact)
+            DeleteContact(contact);
+    }
+
+    private Contact? GetContextMenuContact(object? sender)
+    {
+        if (sender is not MenuItem menuItem)
+            return null;
+
+        if (menuItem.DataContext is Contact direct)
+            return direct;
+
+        DependencyObject? current = menuItem;
+        while (current is not null &&
+               current.GetType() != typeof(System.Windows.Controls.ContextMenu))
+        {
+            current = LogicalTreeHelper.GetParent(current) ??
+                      VisualTreeHelper.GetParent(current);
+        }
+
+        if (current is not System.Windows.Controls.ContextMenu contextMenu)
+            return null;
+
+        // PlacementTarget is a UIElement; narrow it to FrameworkElement
+        // before reading its DataContext.
+        return contextMenu.PlacementTarget is FrameworkElement element
+            ? element.DataContext as Contact
+            : null;
+    }
+
+    private void CopyContactForSharing(Contact contact, ContactShareFormat format)
+    {
+        var payload = _contactShareService.FormatContact(contact, format);
+        if (string.IsNullOrWhiteSpace(payload))
+        {
+            SetStatus("This contact has no shareable details.", true);
+            return;
+        }
+
+        try
+        {
+            Clipboard.SetText(payload);
+            _settingsService.LastShareFormat = format;
+            SetStatus($"Copied {contact.FullName} ({GetShareFormatLabel(format)}) — paste anywhere to share.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Clipboard unavailable: {ex.Message}", true);
+        }
+    }
+
+    private void CopyContactsForSharing(
+        IReadOnlyList<Contact> contacts,
+        ContactShareFormat format)
+    {
+        if (contacts.Count == 0)
+            return;
+
+        var payload = _contactShareService.FormatContacts(contacts, format);
+        if (string.IsNullOrWhiteSpace(payload))
+        {
+            SetStatus("The selected contacts have no shareable details.", true);
+            return;
+        }
+
+        try
+        {
+            Clipboard.SetText(payload);
+            _settingsService.LastShareFormat = format;
+            SetStatus($"Copied {contacts.Count} contact(s) ({GetShareFormatLabel(format)}) — paste anywhere to share.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Clipboard unavailable: {ex.Message}", true);
+        }
+    }
+
+    private void DetailExportVCardMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (ContactsListView.SelectedItem is Contact contact)
+            ExportContactsAsVCard([contact]);
+    }
+
+    private void ContactRowExportVCardMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (GetContextMenuContact(sender) is Contact contact)
+            ExportContactsAsVCard([contact]);
+    }
+
+    private void ExportContactsAsVCard(IReadOnlyList<Contact> contacts)
+    {
+        if (contacts.Count == 0)
+            return;
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "Export Contact as vCard",
+            Filter = "vCard file (*.vcf)|*.vcf",
+            FileName = contacts.Count == 1
+                ? $"{SanitizeFileName(contacts[0].FullName)}.vcf"
+                : "Kith-Contacts.vcf",
+            AddExtension = true,
+            DefaultExt = ".vcf"
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            _vCardService.ExportToFile(dialog.FileName, contacts);
+            SetStatus($"Exported {contacts.Count} contact(s) to {Path.GetFileName(dialog.FileName)}.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"vCard export failed: {ex.Message}", true);
+        }
+    }
+
+    private void DeleteContact(Contact contact)
+    {
+        if (!ConfirmPendingExternalChange())
+            return;
+
+        var confirm = MessageBox.Show(
+            this,
+            $"Delete \"{contact.FullName}\" from {Path.GetFileName(_currentDbPath)}?",
+            "Confirm Delete",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question,
+            MessageBoxResult.No);
+
+        if (confirm != MessageBoxResult.Yes)
+            return;
+
+        var mutation = _contactStoreService.PrepareDelete(_allContacts, contact.Id, contact.FullName);
+        SaveWorkingCopy(mutation.Contacts.ToList(), mutation.SelectedContactId, mutation.SuccessMessage);
     }
 
     // ============================================================

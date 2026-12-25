@@ -1,4 +1,4 @@
-<Window x:Class="Kith.Views.PhoneNormalizeDialog"
+<Window x:Class="Kith.Views.PhoneNormalizeDialog" ShowInTaskbar="False"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Normalise Phone Numbers"

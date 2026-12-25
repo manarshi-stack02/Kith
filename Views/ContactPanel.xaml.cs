@@ -9,7 +9,7 @@ using System.Windows.Input;
 
 namespace Kith.Views;
 
-public partial class ContactDialog : Window
+public partial class ContactPanel : UserControl
 {
     private readonly Contact? _existing;
     private readonly ProfilePhotoService _photoService = new();
@@ -23,7 +23,10 @@ public partial class ContactDialog : Window
 
     public Contact? ResultContact { get; private set; }
 
-    public ContactDialog(
+    public event Action<Contact>? SaveRequested;
+    public event EventHandler? CancelRequested;
+
+    public ContactPanel(
         IEnumerable<string> existingCategories,
         SettingsService settingsService,
         Contact? existing = null)
@@ -37,8 +40,6 @@ public partial class ContactDialog : Window
         _photoBase64 = existing?.PhotoBase64 ?? string.Empty;
         _workbookCategories = existingCategories.ToList();
 
-        ((App)Application.Current).ThemeService.ApplyWindowTitleBar(this);
-
         PrimaryIsdCombo.ItemsSource = _isdCodeService.AllCodes;
         SecondaryIsdCombo.ItemsSource = _isdCodeService.AllCodes;
         ConfigureIsdSearch(PrimaryIsdCombo);
@@ -47,7 +48,6 @@ public partial class ContactDialog : Window
 
         if (_existing is not null)
         {
-            Title = "Edit Contact";
             DialogTitleText.Text = "Edit Contact";
             FullNameBox.Text = _existing.FullName;
 
@@ -68,7 +68,6 @@ public partial class ContactDialog : Window
         }
         else
         {
-            Title = "Add Contact";
             DialogTitleText.Text = "Add Contact";
             SetPhoneField(string.Empty, PrimaryIsdCombo, PhonePrimaryBox);
             SetPhoneField(string.Empty, SecondaryIsdCombo, PhoneSecondaryBox);
@@ -271,7 +270,7 @@ public partial class ContactDialog : Window
             Multiselect = false
         };
 
-        if (dialog.ShowDialog(this) == true)
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true)
             ApplyPhoto(dialog.FileName);
     }
 
@@ -397,6 +396,12 @@ public partial class ContactDialog : Window
         CustomCategoryFeedback.Visibility = Visibility.Visible;
     }
 
+    private void CloseButton_Click(object sender, RoutedEventArgs e) =>
+        CancelRequested?.Invoke(this, EventArgs.Empty);
+
+    private void CancelButton_Click(object sender, RoutedEventArgs e) =>
+        CancelRequested?.Invoke(this, EventArgs.Empty);
+
     private void BtnSave_Click(object sender, RoutedEventArgs e)
     {
         var fullName = FullNameBox.Text.Trim();
@@ -439,6 +444,6 @@ public partial class ContactDialog : Window
             PhotoBase64 = _photoBase64
         };
 
-        DialogResult = true;
+        SaveRequested?.Invoke(ResultContact);
     }
 }

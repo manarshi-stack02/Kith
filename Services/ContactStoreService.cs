@@ -201,6 +201,30 @@ public sealed class ContactStoreService
             $"Updated {replacement.FullName}.");
     }
 
+    /// <summary>
+    /// Removes the requested IDs in one immutable operation. Unknown IDs are
+    /// ignored and remaining contacts are returned as clones.
+    /// </summary>
+    public (List<Contact> Contacts, int RemovedCount) DeleteContacts(
+        IReadOnlyList<Contact> existing,
+        IEnumerable<string> idsToDelete)
+    {
+        ArgumentNullException.ThrowIfNull(existing);
+        ArgumentNullException.ThrowIfNull(idsToDelete);
+
+        var ids = idsToDelete
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var removedCount = existing.Count(contact => ids.Contains(contact.Id));
+        var updated = existing
+            .Where(contact => !ids.Contains(contact.Id))
+            .Select(contact => contact.Clone())
+            .ToList();
+
+        return (updated, removedCount);
+    }
+
     public ContactMutationResult PrepareDelete(
         IEnumerable<Contact> existingContacts,
         string selectedContactId,

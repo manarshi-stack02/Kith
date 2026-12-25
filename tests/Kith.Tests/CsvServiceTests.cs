@@ -59,7 +59,7 @@ public sealed class CsvServiceTests : IDisposable
         var expected = new Contact
         {
             Id = "UTF8-1",
-            FullName = "JosÃ© Ãlvarez â€” à¦•à¦²à¦•à¦¾à¦¤à¦¾",
+            FullName = "Jos\u00E9 \u00C1lvarez \u2014 \u0995\u09B2\u0995\u09BE\u09A4\u09BE",
             PhonePrimary = "9876543210"
         };
 
@@ -73,6 +73,26 @@ public sealed class CsvServiceTests : IDisposable
 
         var actual = Assert.Single(_service.ReadContacts(path).Contacts);
         Assert.Equal(expected.FullName, actual.FullName);
+    }
+
+    [Fact]
+    public void ReadContacts_ImportsUtf8WithoutBom()
+    {
+        var path = Path.Combine(_directory, "Utf8WithoutBom.csv");
+        var csv = "Name,Email\r\n" +
+                  "\u00E9lodie \u00C1lvarez \u2014 \u0995\u09B2\u0995\u09BE\u09A4\u09BE,elodie@example.com\r\n";
+
+        File.WriteAllText(
+            path,
+            csv,
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+        var contact = Assert.Single(_service.ReadContacts(path).Contacts);
+
+        Assert.Equal(
+            "\u00E9lodie \u00C1lvarez \u2014 \u0995\u09B2\u0995\u09BE\u09A4\u09BE",
+            contact.FullName);
+        Assert.Equal("elodie@example.com", contact.Email);
     }
 
     [Fact]

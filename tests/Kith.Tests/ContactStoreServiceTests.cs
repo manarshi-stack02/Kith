@@ -298,6 +298,55 @@ public sealed class ContactStoreServiceTests
             contact.FullName == "Existing Photo Person").PhotoBase64);
     }
 
+
+    [Fact]
+    public void DeleteContacts_RemovesSelectedIdsOnceAndIgnoresUnknownIds()
+    {
+        var first = new Contact { Id = "1", FullName = "Keep One" };
+        var second = new Contact { Id = "2", FullName = "Remove Two" };
+        var third = new Contact { Id = "3", FullName = "Remove Three" };
+        var fourth = new Contact { Id = "4", FullName = "Keep Four" };
+        var original = new[] { first, second, third, fourth };
+
+        var result = _service.DeleteContacts(original, ["2", "3", "missing", "2"]);
+
+        Assert.Equal(2, result.RemovedCount);
+        Assert.Equal(new[] { "1", "4" }, result.Contacts.Select(contact => contact.Id));
+        Assert.NotSame(first, result.Contacts[0]);
+        Assert.NotSame(fourth, result.Contacts[1]);
+        Assert.Equal(4, original.Length);
+        Assert.Equal("Remove Two", second.FullName);
+        Assert.Equal("Remove Three", third.FullName);
+    }
+
+    [Fact]
+    public void DeleteContacts_DeletingAllContactsReturnsEmptyListAndExactCount()
+    {
+        IReadOnlyList<Contact> original = new[]
+        {
+            new Contact { Id = "1", FullName = "First" },
+            new Contact { Id = "2", FullName = "Second" }
+        };
+
+        var result = _service.DeleteContacts(original, ["1", "2"]);
+        Assert.Equal(2, result.RemovedCount);
+        Assert.Empty(result.Contacts);
+    }
+
+    [Fact]
+    public void DeleteContacts_UnknownIdsLeaveAllContactsIntactAsClones()
+    {
+        var first = new Contact { Id = "1", FullName = "First" };
+        var second = new Contact { Id = "2", FullName = "Second" };
+
+        var result = _service.DeleteContacts([first, second], ["unknown"]);
+
+        Assert.Equal(0, result.RemovedCount);
+        Assert.Equal(2, result.Contacts.Count);
+        Assert.NotSame(first, result.Contacts[0]);
+        Assert.NotSame(second, result.Contacts[1]);
+    }
+
     private static void SimulateSaveFailure(ContactMutationResult mutation)
     {
         _ = mutation;

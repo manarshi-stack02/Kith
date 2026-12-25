@@ -233,6 +233,36 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal(ContactShareFormat.FormattedCard, reloaded.LastShareFormat);
     }
 
+
+    [Fact]
+    public void UpdatePreferences_DefaultAndRoundTripPersistence()
+    {
+        var service = CreateService();
+        Assert.True(service.AutoCheckForUpdates);
+        Assert.Equal("manarshi-stack02/Kith", service.UpdateRepository);
+        Assert.Equal(string.Empty, service.SkippedUpdateVersion);
+
+        service.AutoCheckForUpdates = false;
+        service.UpdateRepository = "example/Kith-Releases";
+        service.SkippedUpdateVersion = "1.2.3";
+
+        var reloaded = CreateService();
+        Assert.False(reloaded.AutoCheckForUpdates);
+        Assert.Equal("example/Kith-Releases", reloaded.UpdateRepository);
+        Assert.Equal("1.2.3", reloaded.SkippedUpdateVersion);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not-a-repository")]
+    [InlineData("owner/repo/extra")]
+    public void UpdateRepository_InvalidValuesFallBackToDefault(string repository)
+    {
+        var service = CreateService();
+        service.UpdateRepository = repository;
+        Assert.Equal("manarshi-stack02/Kith", service.UpdateRepository);
+    }
+
     private SettingsService CreateService()
     {
         return new SettingsService(

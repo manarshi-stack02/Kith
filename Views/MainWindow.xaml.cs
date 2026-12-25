@@ -1175,6 +1175,11 @@ public partial class MainWindow : Window
     {
         var hwnd = new WindowInteropHelper(this).EnsureHandle();
 
+        // Explicitly set both native window icon sizes from the executable's
+        // embedded ApplicationIcon resource. This is the icon Windows uses
+        // for the taskbar button and Alt+Tab switcher.
+        _ = WindowIconHelper.ApplyExecutableIcon(hwnd);
+
         if (!_globalHotkeyService.TryRegister(hwnd, out var errorMessage))
         {
             SetStatus(

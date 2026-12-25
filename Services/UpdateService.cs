@@ -149,18 +149,18 @@ public sealed class UpdateService
             return null;
 
         string? pendingPowerShellHash = null;
-        foreach (var rawLine in checksumsText.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries))
+        foreach (var rawLine in checksumsText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
         {
             var line = rawLine.Trim();
-            var hashMatch = Regex.Match(line, @"(?i)\\b([a-f0-9]{64})\\b");
+            var hashMatch = Regex.Match(line, @"(?i)\b([a-f0-9]{64})\b");
             if (hashMatch.Success)
             {
                 var hash = hashMatch.Groups[1].Value.ToLowerInvariant();
                 var afterHash = line[(hashMatch.Index + hashMatch.Length)..].Trim();
-                var path = afterHash.TrimStart('*', ' ', '\\t');
+                var path = afterHash.TrimStart('*', ' ', '\t');
                 if (path.Length > 0)
                 {
-                    path = path.Replace('\\\\', '/').Trim().TrimStart('*');
+                    path = path.Replace('\\', '/').Trim().TrimStart('*');
                     path = path[(path.LastIndexOf('/') + 1)..];
                     if (string.Equals(path, targetAssetName, StringComparison.OrdinalIgnoreCase))
                         return hash;
@@ -173,10 +173,10 @@ public sealed class UpdateService
             // are emitted on separate lines.
             if (pendingPowerShellHash is not null)
             {
-                var pathMatch = Regex.Match(line, @"(?i)^Path\\s*:\\s*(.+?)\\s*$");
+                var pathMatch = Regex.Match(line, @"(?i)^Path\s*:\s*(.+?)\s*$");
                 if (pathMatch.Success)
                 {
-                    var path = pathMatch.Groups[1].Value.Trim().Trim('"').Replace('\\\\', '/');
+                    var path = pathMatch.Groups[1].Value.Trim().Trim('"').Replace('\\', '/');
                     path = path[(path.LastIndexOf('/') + 1)..];
                     if (string.Equals(path, targetAssetName, StringComparison.OrdinalIgnoreCase))
                         return pendingPowerShellHash;

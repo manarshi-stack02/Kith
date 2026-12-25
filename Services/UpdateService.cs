@@ -17,8 +17,7 @@ public sealed class UpdateService
 
     public UpdateService(HttpClient? httpClient = null)
     {
-        _httpClient = httpClient ?? new HttpClient();
-        _httpClient.Timeout = TimeSpan.FromSeconds(12);
+        _httpClient = httpClient ?? new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         if (!_httpClient.DefaultRequestHeaders.UserAgent.Any())
             _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
         _httpClient.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
@@ -71,11 +70,14 @@ public sealed class UpdateService
         if (!Regex.IsMatch(repository ?? string.Empty, @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
             return new(false, null, "Release repository must use owner/repo format.", true);
 
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeoutCts.CancelAfter(TimeSpan.FromSeconds(12));
+        var requestToken = timeoutCts.Token;
         try
         {
             using var response = await _httpClient.GetAsync(
                 $"https://api.github.com/repos/{repository}/releases/latest",
-                HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                HttpCompletionOption.ResponseHeadersRead, requestToken).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.NotFound)
                 return new(false, null, "No public release was found for this repository.", true);
             if (response.StatusCode == HttpStatusCode.Forbidden || (int)response.StatusCode == 429)
@@ -83,8 +85,8 @@ public sealed class UpdateService
             if (!response.IsSuccessStatusCode)
                 return new(false, null, $"GitHub returned HTTP {(int)response.StatusCode}.", true);
 
-            await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            using var json = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
+            await using var stream = await response.Content.ReadAsStreamAsync(requestToken).ConfigureAwait(false);
+            using var json = await JsonDocument.ParseAsync(stream, cancellationToken: requestToken).ConfigureAwait(false);
             var root = json.RootElement;
             if (root.TryGetProperty("draft", out var draft) && draft.GetBoolean() ||
                 root.TryGetProperty("prerelease", out var prerelease) && prerelease.GetBoolean())

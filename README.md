@@ -137,11 +137,11 @@ Do not upload the raw `artifacts\publish\Kith.exe` as the release EXE. The in-ap
 
 ### Installation and upgrade behaviour
 
-- Installs per user under `%LOCALAPPDATA%\Programs\Kith`; administrator privileges are not normally required.
+- Installs machine-wide under `C:\Program Files\Kith`; Windows administrator approval (UAC) is required.
 - Creates a Start Menu shortcut and offers an optional Desktop shortcut.
 - Registers Kith in Windows Apps / Installed Apps for normal uninstall support.
 - Reinstalling a newer version uses the same stable installer AppId and installation directory.
-- The installer only writes application files under the installation directory. Contacts workbooks in Documents or elsewhere and settings under `%LOCALAPPDATA%\Kith\` are not removed by upgrades or uninstall.
+- The installer writes application files under `C:\Program Files\Kith`. Contacts workbooks in Documents or elsewhere and settings under `%LOCALAPPDATA%\Kith\` are separate and are not removed by upgrades or uninstall.
 
 ### First release compatibility
 

@@ -1,7 +1,11 @@
 
 {
   "name": "Kith - Local Excel Contacts",
-  "image": "mcr.microsoft.com/devcontainers/dotnet:1-11.0-bookworm",
+  "image": "mcr.microsoft.com/devcontainers/dotnet:1-8.0-bookworm",
+  "remoteEnv": {
+    "DOTNET_ROOT": "${containerEnv:HOME}/.dotnet",
+    "PATH": "${containerEnv:HOME}/.dotnet:${containerEnv:PATH}"
+  },
   "customizations": {
     "vscode": {
       "extensions": [
@@ -11,5 +15,5 @@
       ]
     }
   },
-  "postCreateCommand": "dotnet --info"
+  "postCreateCommand": "curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh && bash /tmp/dotnet-install.sh --channel 11.0 --install-dir \"$HOME/.dotnet\""
 }

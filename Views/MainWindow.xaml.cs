@@ -1613,19 +1613,6 @@ public partial class MainWindow : Window
     private async void UpdateNowButton_Click(object sender, RoutedEventArgs e)
     {
         if (_latestUpdate is null) return;
-        var executablePath = Environment.ProcessPath;
-        if (!UpdateService.CanSelfReplaceCurrentExecutable(executablePath))
-        {
-            var answer = MessageBox.Show(
-                this,
-                "Kith cannot replace its executable from this location (for example, when running through dotnet or from a read-only folder). Open the GitHub release page to download the update manually?",
-                "Manual Update Required",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Information);
-            if (answer == MessageBoxResult.Yes)
-                OpenExternal(_latestUpdate.ReleaseNotesUrl);
-            return;
-        }
 
         _updateCancellation?.Dispose();
         _updateCancellation = new CancellationTokenSource();
@@ -1634,22 +1621,31 @@ public partial class MainWindow : Window
         CancelUpdateButton.Visibility = Visibility.Visible;
         UpdateNowButton.IsEnabled = false;
         UpdateDownloadProgress.Value = 0;
-        UpdateDownloadProgressText.Text = "Downloading & verifying SHA-256... 0%";
+        UpdateDownloadProgressText.Text = "Downloading & verifying installer... 0%";
 
         var progress = new Progress<double>(value =>
         {
             UpdateDownloadProgress.Value = value;
-            UpdateDownloadProgressText.Text = $"Downloading & verifying SHA-256... {value:0}%";
+            UpdateDownloadProgressText.Text = $"Downloading & verifying installer... {value:0}%";
         });
 
         try
         {
-            var verifiedPath = await _updateService.DownloadAndVerifyUpdateAsync(
+            var verifiedInstallerPath = await _updateService.DownloadAndVerifyUpdateAsync(
                 _latestUpdate, progress, _updateCancellation.Token);
+
             UpdateDownloadProgress.Value = 100;
-            UpdateDownloadProgressText.Text = "SHA-256 verified. Restarting Kith...";
-            UpdateService.CreateAndLaunchSwapScript(
-                executablePath!, verifiedPath, Environment.ProcessId);
+            UpdateDownloadProgressText.Text = "Installer verified. Starting Kith Setup...";
+
+            // The signed-off release asset is an Inno Setup installer. Start it
+            // before closing Kith; the installer can then safely update the
+            // per-user installation without trying to overwrite a running EXE.
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = verifiedInstallerPath,
+                UseShellExecute = true
+            });
+
             ExitKith();
         }
         catch (OperationCanceledException)
@@ -1666,7 +1662,7 @@ public partial class MainWindow : Window
             UpdateIdleActionsPanel.Visibility = Visibility.Visible;
             CancelUpdateButton.Visibility = Visibility.Collapsed;
             UpdateNowButton.IsEnabled = true;
-            MessageBox.Show(this, $"Kith could not download or verify the update. Your installed version has not been changed.\n\n{ex.Message}",
+            MessageBox.Show(this, $"Kith could not download, verify, or start the installer. Your installed version has not been changed.\\n\\n{ex.Message}",
                 "Update Failed", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally

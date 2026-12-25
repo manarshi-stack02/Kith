@@ -1975,10 +1975,24 @@ public partial class MainWindow : Window
             return direct;
 
         DependencyObject? current = menuItem;
-        while (current is not null && current is not ContextMenu)
-            current = LogicalTreeHelper.GetParent(current) ?? VisualTreeHelper.GetParent(current);
+        while (current is not null &&
+               current.GetType() != typeof(System.Windows.Controls.ContextMenu))
+        {
+            current = LogicalTreeHelper.GetParent(current) ??
+                      VisualTreeHelper.GetParent(current);
+        }
 
-        return (current as ContextMenu)?.PlacementTarget?.DataContext as Contact;
+        if (current is not System.Windows.Controls.ContextMenu contextMenu)
+            return null;
+
+        // PlacementTarget is exposed as UIElement, not FrameworkElement.
+        // Read DataContext only after narrowing to a type that actually owns it.
+        return contextMenu.PlacementTarget switch
+        {
+            FrameworkElement element => element.DataContext as Contact,
+            FrameworkContentElement contentElement => contentElement.DataContext as Contact,
+            _ => null
+        };
     }
 
     private void CopyContactForSharing(Contact contact, ContactShareFormat format)

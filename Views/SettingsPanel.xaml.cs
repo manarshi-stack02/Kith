@@ -27,6 +27,7 @@ public partial class SettingsPanel : UserControl
     public event EventHandler? ImportVCardRequested;
     public event EventHandler? ExportVCardRequested;
     public event EventHandler? NormalizePhoneNumbersRequested;
+    public event EventHandler? CheckForUpdatesRequested;
 
     public SettingsPanel()
     {
@@ -46,7 +47,45 @@ public partial class SettingsPanel : UserControl
 
         UpdateDatabasePath(databasePath);
         RefreshCustomCategories();
+        CurrentVersionText.Text = $"Current version: v{UpdateService.GetCurrentAppVersion()}";
+        AutoCheckUpdatesCheckBox.IsChecked = _settingsService.AutoCheckForUpdates;
+        UpdateRepositoryTextBox.Text = _settingsService.UpdateRepository;
+        UpdateStatusText.Text = "Ready to check for updates.";
         _isInitialised = true;
+    }
+
+    public void SetUpdateStatus(string message, bool isChecking = false, bool isError = false)
+    {
+        UpdateStatusText.Text = message;
+        CheckForUpdatesButton.IsEnabled = !isChecking;
+        UpdateStatusText.Foreground = (System.Windows.Media.Brush)FindResource(
+            isError ? "DangerBrush" : "TextSecondary");
+    }
+
+    private void CheckForUpdatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_settingsService is null) return;
+        _settingsService.SkippedUpdateVersion = string.Empty;
+        SetUpdateStatus("Checking GitHub Releases...", isChecking: true);
+        CheckForUpdatesRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void AutoCheckUpdatesCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isInitialised && _settingsService is not null)
+            _settingsService.AutoCheckForUpdates = AutoCheckUpdatesCheckBox.IsChecked == true;
+    }
+
+    private void UpdateRepositoryTextBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialised || _settingsService is null) return;
+        var requested = UpdateRepositoryTextBox.Text.Trim();
+        _settingsService.UpdateRepository = requested;
+        UpdateRepositoryTextBox.Text = _settingsService.UpdateRepository;
+        UpdateRepositoryFeedback.Text = requested == _settingsService.UpdateRepository
+            ? "Release source saved."
+            : "Use the GitHub owner/repo format, for example manarshi-stack02/Kith.";
+        UpdateRepositoryFeedback.Visibility = Visibility.Visible;
     }
 
     public void UpdateDatabasePath(string? databasePath)

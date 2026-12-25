@@ -945,5 +945,36 @@
             </Border>
         </Grid>
 
+        <!-- IN-WINDOW ADD / EDIT CONTACT DRAWER -->
+        <Grid x:Name="ContactDrawerOverlay"
+              Grid.Row="0"
+              Grid.RowSpan="4"
+              Panel.ZIndex="110"
+              Visibility="Collapsed"
+              Opacity="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="560"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0"
+                    Background="#80000000"
+                    MouseDown="ContactBackdrop_MouseDown"/>
+            <Border x:Name="ContactDrawerPanel"
+                    Grid.Column="1"
+                    Width="560"
+                    HorizontalAlignment="Right"
+                    Background="{DynamicResource SurfaceBg}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1,0,0,0">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="ContactDrawerTranslate" X="560"/>
+                </Border.RenderTransform>
+                <Border.Effect>
+                    <DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="0" Opacity="0.32"/>
+                </Border.Effect>
+                <ContentControl x:Name="ContactDrawerContent"/>
+            </Border>
+        </Grid>
+
 </Grid>
 </Window>

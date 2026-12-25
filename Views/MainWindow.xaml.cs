@@ -52,6 +52,8 @@ public partial class MainWindow : Window
     private bool _isSelectionMode;
     private bool _isUpdatingBulkSelection;
     private bool _isSettingsDrawerOpen;
+    private bool _isContactDrawerOpen;
+    private Contact? _editingContact;
     private bool _hasPendingExternalChange;
     private bool _trayBalloonShown;
     private bool _isExiting;
@@ -252,6 +254,13 @@ public partial class MainWindow : Window
         {
             e.Handled = true;
             CloseSettingsDrawer();
+            return;
+        }
+
+        if (e.Key == Key.Escape && _isContactDrawerOpen)
+        {
+            e.Handled = true;
+            CloseContactDrawer();
             return;
         }
 
@@ -576,7 +585,7 @@ public partial class MainWindow : Window
     // SAVE CONTACTS
     // ============================================================
 
-    private void SaveWorkingCopy(
+    private bool SaveWorkingCopy(
         List<Contact> updatedList,
         string? selectId,
         string successMessage)
@@ -599,6 +608,7 @@ public partial class MainWindow : Window
 
             SetStatus(
                 $"{successMessage} Backup: {Path.GetFileName(backupPath)}");
+            return true;
         }
         catch (Exception ex)
         {
@@ -610,6 +620,7 @@ public partial class MainWindow : Window
                 "Save Failed",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
+            return false;
         }
     }
 
@@ -618,39 +629,11 @@ public partial class MainWindow : Window
         if (!ConfirmPendingExternalChange())
             return;
 
-        var dialog = new ContactDialog(GetExistingCategories(), _settingsService)
-        {
-            Owner = this
-        };
-
-        var dialogResult = dialog.ShowDialog();
-        RefreshCategoryOptions();
-
-        if (dialogResult != true || dialog.ResultContact is null)
-            return;
-
-        var newContact = dialog.ResultContact;
-
-        var duplicates = _duplicateService.FindPotentialDuplicates(newContact, _allContacts);
-
-        if (!ConfirmDuplicateSave(newContact, duplicates))
-        {
-            SetStatus("Adding contact cancelled.");
-            return;
-        }
-
-        var mutation = _contactStoreService.PrepareAdd(_allContacts, newContact);
-
-        SaveWorkingCopy(
-            mutation.Contacts.ToList(),
-            mutation.SelectedContactId,
-            mutation.SuccessMessage);
+        OpenContactDrawer(existing: null);
     }
 
-    private void BtnEdit_Click(object sender, RoutedEventArgs e)
-    {
+    private void BtnEdit_Click(object sender, RoutedEventArgs e) =>
         EditSelectedContact();
-    }
 
     private void ContactsListView_MouseDoubleClick(
         object sender,
@@ -668,45 +651,118 @@ public partial class MainWindow : Window
         if (!ConfirmPendingExternalChange())
             return;
 
-        var dialog = new ContactDialog(
-            GetExistingCategories(),
-            _settingsService,
-            selected)
-        {
-            Owner = this
-        };
+        OpenContactDrawer(selected);
+    }
 
-        var dialogResult = dialog.ShowDialog();
-        RefreshCategoryOptions();
-
-        if (dialogResult != true || dialog.ResultContact is null)
+    private void OpenContactDrawer(Contact? existing)
+    {
+        if (_isContactDrawerOpen)
             return;
 
-        var updatedContact = dialog.ResultContact;
+        _editingContact = existing;
+        var panel = new ContactPanel(GetExistingCategories(), _settingsService, existing);
+        panel.SaveRequested += ContactPanel_SaveRequested;
+        panel.CancelRequested += (_, _) => CloseContactDrawer();
 
-        var duplicates = _duplicateService.FindPotentialDuplicates(
-            updatedContact,
-            _allContacts,
-            selected.Id);
+        ContactDrawerContent.Content = panel;
+        ContactDrawerOverlay.Visibility = Visibility.Visible;
+        ContactDrawerOverlay.Opacity = 0;
+        ContactDrawerTranslate.X = 560;
+        _isContactDrawerOpen = true;
 
-        if (!ConfirmDuplicateSave(updatedContact, duplicates))
+        var duration = TimeSpan.FromMilliseconds(230);
+        ContactDrawerOverlay.BeginAnimation(
+            UIElement.OpacityProperty,
+            new DoubleAnimation(0, 1, duration));
+        ContactDrawerTranslate.BeginAnimation(
+            TranslateTransform.XProperty,
+            new DoubleAnimation(560, 0, duration)
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+    }
+
+    private void CloseContactDrawer()
+    {
+        if (!_isContactDrawerOpen)
+            return;
+
+        var duration = TimeSpan.FromMilliseconds(190);
+        var slide = new DoubleAnimation(0, 560, duration)
         {
-            SetStatus("Contact update cancelled.");
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        var fade = new DoubleAnimation(1, 0, duration);
+        fade.Completed += (_, _) =>
+        {
+            ContactDrawerOverlay.Visibility = Visibility.Collapsed;
+            ContactDrawerContent.Content = null;
+            _editingContact = null;
+            _isContactDrawerOpen = false;
+            RefreshCategoryOptions();
+        };
+
+        ContactDrawerOverlay.BeginAnimation(UIElement.OpacityProperty, fade);
+        ContactDrawerTranslate.BeginAnimation(TranslateTransform.XProperty, slide);
+    }
+
+    private void ContactBackdrop_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        CloseContactDrawer();
+    }
+
+    private void ContactPanel_SaveRequested(Contact contact)
+    {
+        if (!ConfirmPendingExternalChange())
+            return;
+
+        if (_editingContact is null)
+        {
+            var duplicates = _duplicateService.FindPotentialDuplicates(contact, _allContacts);
+            if (!ConfirmDuplicateSave(contact, duplicates))
+            {
+                SetStatus("Adding contact not saved. Review the form and try again.");
+                return;
+            }
+
+            var addMutation = _contactStoreService.PrepareAdd(_allContacts, contact);
+            if (SaveWorkingCopy(
+                    addMutation.Contacts.ToList(),
+                    addMutation.SelectedContactId,
+                    addMutation.SuccessMessage))
+            {
+                CloseContactDrawer();
+            }
+
             return;
         }
 
-        var mutation = _contactStoreService.PrepareUpdate(
+        var existingId = _editingContact.Id;
+        var potentialDuplicates = _duplicateService.FindPotentialDuplicates(
+            contact,
             _allContacts,
-            selected.Id,
-            updatedContact);
+            existingId);
+        if (!ConfirmDuplicateSave(contact, potentialDuplicates))
+        {
+            SetStatus("Contact changes not saved. Review the form and try again.");
+            return;
+        }
 
-        if (mutation is null)
+        var updateMutation = _contactStoreService.PrepareUpdate(
+            _allContacts,
+            existingId,
+            contact);
+        if (updateMutation is null)
             return;
 
-        SaveWorkingCopy(
-            mutation.Contacts.ToList(),
-            mutation.SelectedContactId,
-            mutation.SuccessMessage);
+        if (SaveWorkingCopy(
+                updateMutation.Contacts.ToList(),
+                updateMutation.SelectedContactId,
+                updateMutation.SuccessMessage))
+        {
+            CloseContactDrawer();
+        }
     }
 
     private void BtnDelete_Click(object sender, RoutedEventArgs e)

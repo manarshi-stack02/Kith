@@ -2,9 +2,9 @@
 using System.Globalization;
 using System.IO;
 using ClosedXML.Excel;
-using LocalExcelContacts.Models;
+using Kith.Models;
 
-namespace LocalExcelContacts.Services;
+namespace Kith.Services;
 
 public class ExcelService
 {
@@ -14,55 +14,11 @@ public class ExcelService
     private static readonly string[] Headers =
     [
         "ID", "FullName", "PhonePrimary", "PhoneSecondary", "Email",
-        "Category", "Company", "Address", "Notes", "LastUpdated"
+        "Category", "Company", "Address", "Notes", "LastUpdated", "PhotoBase64"
     ];
 
     private static readonly HashSet<string> RecognizedHeaders =
         new(Headers, StringComparer.OrdinalIgnoreCase);
-
-    private static readonly string AppDataFolder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "LocalExcelContacts");
-
-    private static readonly string SettingsFilePath =
-        Path.Combine(AppDataFolder, "last_db.txt");
-
-    public static string DefaultDatabasePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-        "LocalExcelContacts", "Contacts.xlsx");
-
-    public string LoadLastDatabasePath()
-    {
-        try
-        {
-            if (File.Exists(SettingsFilePath))
-            {
-                var saved = File.ReadAllText(SettingsFilePath).Trim();
-
-                if (!string.IsNullOrWhiteSpace(saved))
-                    return saved;
-            }
-        }
-        catch
-        {
-            // Fall back to the default database path.
-        }
-
-        return DefaultDatabasePath;
-    }
-
-    public void SaveLastDatabasePath(string filePath)
-    {
-        try
-        {
-            Directory.CreateDirectory(AppDataFolder);
-            File.WriteAllText(SettingsFilePath, filePath);
-        }
-        catch
-        {
-            // Non-critical preference write failure.
-        }
-    }
 
     public void EnsureDatabaseExists(string filePath)
     {
@@ -94,7 +50,7 @@ public class ExcelService
             {
                 throw new InvalidOperationException(
                     "The selected Excel workbook does not contain any worksheets. " +
-                    "Please select a valid LocalExcelContacts database.");
+                    "Please select a valid Kith database.");
             }
 
             // Prefer the Contacts worksheet.
@@ -112,7 +68,7 @@ public class ExcelService
             {
                 throw new InvalidOperationException(
                     "The selected worksheet is empty or has no header row. " +
-                    "Please select a valid LocalExcelContacts database.");
+                    "Please select a valid Kith database.");
             }
 
             // Build a case-insensitive header dictionary.
@@ -142,7 +98,7 @@ public class ExcelService
             {
                 throw new InvalidOperationException(
                     "This worksheet does not appear to be a valid " +
-                    "LocalExcelContacts database.\n\n" +
+                    "Kith database.\n\n" +
                     "The worksheet must contain the FullName column " +
                     "and at least two other recognized contact columns.\n\n" +
                     "No data has been changed.");
@@ -171,12 +127,14 @@ public class ExcelService
                 var phonePrimary = GetText(row, headerMap, "PhonePrimary");
                 var phoneSecondary = GetText(row, headerMap, "PhoneSecondary");
                 var email = GetText(row, headerMap, "Email");
+                var photoBase64 = GetText(row, headerMap, "PhotoBase64");
 
-                // Ignore completely empty contact records.
+                // Ignore completely empty contact records, including rows without a photo.
                 if (string.IsNullOrWhiteSpace(fullName) &&
                     string.IsNullOrWhiteSpace(phonePrimary) &&
                     string.IsNullOrWhiteSpace(phoneSecondary) &&
-                    string.IsNullOrWhiteSpace(email))
+                    string.IsNullOrWhiteSpace(email) &&
+                    string.IsNullOrWhiteSpace(photoBase64))
                 {
                     continue;
                 }
@@ -231,7 +189,8 @@ public class ExcelService
                     Company = GetText(row, headerMap, "Company"),
                     Address = GetText(row, headerMap, "Address"),
                     Notes = GetText(row, headerMap, "Notes"),
-                    LastUpdated = lastUpdated
+                    LastUpdated = lastUpdated,
+                    PhotoBase64 = photoBase64
                 });
             }
 
@@ -320,11 +279,21 @@ public class ExcelService
                 worksheet.Column(3).Style.NumberFormat.Format = "@";
                 worksheet.Column(4).Style.NumberFormat.Format = "@";
                 worksheet.Column(10).Style.NumberFormat.Format = "@";
+                var photoColumn = Headers.Length;
+                worksheet.Column(photoColumn).Style.NumberFormat.Format = "@";
+                worksheet.Column(photoColumn).Style.Alignment.WrapText = false;
+                worksheet.Column(photoColumn).Width = 14;
 
                 var rowNumber = 2;
 
                 foreach (var contact in orderedContacts)
                 {
+                    if (contact.PhotoBase64.Length > 32_767)
+                    {
+                        throw new InvalidOperationException(
+                            $"The profile photo for {contact.FullName} exceeds Excel's cell text limit. Please upload the photo again.");
+                    }
+
                     worksheet.Cell(rowNumber, 1).Value = contact.Id;
                     worksheet.Cell(rowNumber, 2).Value = contact.FullName;
                     worksheet.Cell(rowNumber, 3).Value = contact.PhonePrimary;
@@ -339,6 +308,7 @@ public class ExcelService
                         contact.LastUpdated.ToString(
                             TimestampFormat,
                             CultureInfo.InvariantCulture);
+                    worksheet.Cell(rowNumber, photoColumn).Value = contact.PhotoBase64;
 
                     rowNumber++;
                 }
@@ -353,6 +323,9 @@ public class ExcelService
 
                 worksheet.Column(8).Style.Alignment.WrapText = true;
                 worksheet.Column(9).Style.Alignment.WrapText = true;
+                worksheet.Column(photoColumn).Style.Alignment.WrapText = false;
+                worksheet.Column(photoColumn).Width = 14;
+                worksheet.Column(photoColumn).Hide();
 
                 // Adjust column widths.
                 for (var columnNumber = 1;
@@ -360,6 +333,8 @@ public class ExcelService
                      columnNumber++)
                 {
                     var column = worksheet.Column(columnNumber);
+                    if (columnNumber == photoColumn)
+                        continue;
 
                     column.AdjustToContents();
 

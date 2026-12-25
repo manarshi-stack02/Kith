@@ -1,0 +1,27 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="AppBg" Color="#161311"/>
+    <SolidColorBrush x:Key="SurfaceBg" Color="#211C19"/>
+    <SolidColorBrush x:Key="SubtleSurfaceBg" Color="#1B1714"/>
+    <SolidColorBrush x:Key="InputBg" Color="#1B1714"/>
+    <SolidColorBrush x:Key="ControlHoverBg" Color="#2B2420"/>
+    <SolidColorBrush x:Key="ControlPressedBg" Color="#362D28"/>
+    <SolidColorBrush x:Key="BorderSubtle" Color="#332B26"/>
+    <SolidColorBrush x:Key="BorderStrong" Color="#473C35"/>
+    <SolidColorBrush x:Key="TextPrimary" Color="#F3ECE6"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="#B5A79E"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#84776F"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#D96B4C"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#C5583B"/>
+    <SolidColorBrush x:Key="AccentSoftBg" Color="#33231D"/>
+    <SolidColorBrush x:Key="AccentForeground" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="PillBg" Color="#2C2521"/>
+    <SolidColorBrush x:Key="WhatsAppBrush" Color="#16A34A"/>
+    <SolidColorBrush x:Key="WhatsAppHoverBrush" Color="#15803D"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#F87171"/>
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="#5C2626"/>
+    <SolidColorBrush x:Key="BannerBg" Color="#2D2414"/>
+    <SolidColorBrush x:Key="BannerBorder" Color="#D99B38"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#473C35"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#63554B"/>
+</ResourceDictionary>

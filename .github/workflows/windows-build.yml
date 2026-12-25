@@ -1,9 +1,8 @@
-
-name: Windows Build
+﻿name: Windows Build and Test
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'refactor/**' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -12,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  build-and-test:
     runs-on: windows-latest
 
     steps:
@@ -24,20 +23,23 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
-      - name: Restore
-        run: dotnet restore LocalExcelContacts.csproj
+      - name: Restore solution
+        run: dotnet restore Kith.sln
 
-      - name: Build
-        run: dotnet build LocalExcelContacts.csproj --configuration Release --no-restore
+      - name: Build solution
+        run: dotnet build Kith.sln --configuration Release --no-restore
 
-      - name: Publish
-        run: dotnet publish LocalExcelContacts.csproj --configuration Release --runtime win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output artifacts/win-x64
+      - name: Run unit tests
+        run: dotnet test Kith.sln --configuration Release
+
+      - name: Publish Windows application
+        run: dotnet publish Kith.csproj --configuration Release --runtime win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output artifacts/win-x64
 
       - name: Upload Windows build
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: LocalExcelContacts-win-x64
+          name: Kith-win-x64
           path: artifacts/win-x64/
           if-no-files-found: error
           retention-days: 3

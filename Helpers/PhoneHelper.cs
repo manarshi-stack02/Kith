@@ -1,3 +1,5 @@
+using Kith.Models;
+
 namespace Kith.Helpers;
 
 public static class PhoneHelper
@@ -90,6 +92,105 @@ public static class PhoneHelper
         }
 
         return $"+91 {subscriber[..5]} {subscriber[5..]}";
+    }
+
+
+    /// <summary>
+    /// Combines a selected ISD code and local phone text. A fully qualified
+    /// international number pasted into the local field is preserved as-is.
+    /// </summary>
+    public static string CombineIsdAndNumber(string? dialCode, string? localNumber)
+    {
+        if (string.IsNullOrWhiteSpace(localNumber))
+            return string.Empty;
+
+        var local = localNumber.Trim();
+        if (local.StartsWith('+'))
+            return string.Join(
+                " ",
+                local.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+        var normalizedDialCode = string.IsNullOrWhiteSpace(dialCode)
+            ? string.Empty
+            : string.Concat(dialCode.Trim().Where(character => !char.IsWhiteSpace(character)));
+
+        return normalizedDialCode.Length == 0
+            ? local
+            : $"{normalizedDialCode} {local}";
+    }
+
+    /// <summary>
+    /// Splits only explicitly international (+-prefixed) values. Legacy values
+    /// without a plus sign retain their original text and use the chosen default.
+    /// </summary>
+    public static (IsdCodeEntry Isd, string LocalNumber) SplitIsdAndNumber(
+        string? rawPhone,
+        IReadOnlyList<IsdCodeEntry> catalog,
+        string defaultIso2 = "IN")
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        if (catalog.Count == 0)
+            throw new ArgumentException("The ISD catalogue cannot be empty.", nameof(catalog));
+
+        var defaultEntry = catalog.FirstOrDefault(entry =>
+                               string.Equals(entry.Iso2, defaultIso2, StringComparison.OrdinalIgnoreCase))
+                           ?? catalog.FirstOrDefault(entry =>
+                               string.Equals(entry.Iso2, "IN", StringComparison.OrdinalIgnoreCase))
+                           ?? catalog[0];
+
+        if (string.IsNullOrWhiteSpace(rawPhone))
+            return (defaultEntry, string.Empty);
+
+        var trimmed = rawPhone.Trim();
+        if (!trimmed.StartsWith('+'))
+            return (defaultEntry, trimmed);
+
+        var phoneDigits = DigitsOnly(trimmed);
+        var match = catalog
+            .Select(entry => new
+            {
+                Entry = entry,
+                PrefixDigits = DigitsOnly(entry.DialCode)
+            })
+            .Where(candidate =>
+                candidate.PrefixDigits.Length > 0 &&
+                phoneDigits.StartsWith(candidate.PrefixDigits, StringComparison.Ordinal))
+            .OrderByDescending(candidate => candidate.PrefixDigits.Length)
+            .ThenBy(candidate => SharedDialCodePreference(candidate.Entry, candidate.PrefixDigits))
+            .ThenBy(candidate => candidate.Entry.Country, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault();
+
+        if (match is null)
+            return (defaultEntry, trimmed);
+
+        return (
+            match.Entry,
+            RemoveLeadingDigits(trimmed, match.PrefixDigits.Length));
+    }
+
+    private static string RemoveLeadingDigits(string value, int digitCount)
+    {
+        var consumed = 0;
+        var index = 0;
+
+        while (index < value.Length && consumed < digitCount)
+        {
+            if (char.IsDigit(value[index]))
+                consumed++;
+
+            index++;
+        }
+
+        return value[index..].TrimStart(' ', '-', '.', '(', ')', '\t');
+    }
+
+    private static int SharedDialCodePreference(IsdCodeEntry entry, string digits)
+    {
+        if (digits == "1" && entry.Iso2 == "US") return 0;
+        if (digits == "7" && entry.Iso2 == "RU") return 0;
+        if (digits == "44" && entry.Iso2 == "GB") return 0;
+        if (digits == "61" && entry.Iso2 == "AU") return 0;
+        return 1;
     }
 
     public static string? GetWhatsAppUrl(string? rawPhone)

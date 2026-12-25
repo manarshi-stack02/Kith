@@ -1,4 +1,5 @@
-﻿using Kith.Helpers;
+using Kith.Services;
+using Kith.Helpers;
 
 namespace Kith.Tests;
 
@@ -74,6 +75,90 @@ public sealed class PhoneHelperTests
         Assert.Equal(string.Empty, PhoneHelper.NormalizeIndianMobile("   "));
         Assert.Equal("+91 87774 95343", PhoneHelper.NormalizeIndianMobile("  8777495343  "));
         Assert.Equal("Call +91 8777495343", PhoneHelper.NormalizeIndianMobile("  Call +91 8777495343  "));
+    }
+
+
+    [Theory]
+    [InlineData("+91", "8777495343", "+91 8777495343")]
+    [InlineData("+ 91", "8777495343", "+91 8777495343")]
+    [InlineData("+44", "7700 900123", "+44 7700 900123")]
+    public void CombineIsdAndNumber_CombinesCountryCodeAndLocalNumber(
+        string dialCode,
+        string localNumber,
+        string expected)
+    {
+        Assert.Equal(expected, PhoneHelper.CombineIsdAndNumber(dialCode, localNumber));
+    }
+
+    [Fact]
+    public void CombineIsdAndNumber_BlankLocalNumberNeverReturnsBareCode()
+    {
+        Assert.Equal(string.Empty, PhoneHelper.CombineIsdAndNumber("+91", null));
+        Assert.Equal(string.Empty, PhoneHelper.CombineIsdAndNumber("+91", "   "));
+    }
+
+    [Fact]
+    public void CombineIsdAndNumber_PreservesAlreadyPrefixedInternationalNumberAndCleansWhitespace()
+    {
+        Assert.Equal(
+            "+44 7700 900123",
+            PhoneHelper.CombineIsdAndNumber("+91", " +44   7700   900123 "));
+    }
+
+    [Fact]
+    public void SplitIsdAndNumber_ResolvesLongestSharedPlusOneSubCodeBeforeUnitedStates()
+    {
+        var catalog = new IsdCodeService().AllCodes;
+
+        var (isd, local) = PhoneHelper.SplitIsdAndNumber(
+            "+1-684 733 1234",
+            catalog);
+
+        Assert.Equal("AS", isd.Iso2);
+        Assert.Equal("+1-684", isd.DialCode);
+        Assert.Equal("733 1234", local);
+    }
+
+    [Theory]
+    [InlineData("+91 8777495343", "IN", "+91", "8777495343")]
+    [InlineData("+44 7700 900123", "GB", "+44", "7700 900123")]
+    [InlineData("+1 415 555 0199", "US", "+1", "415 555 0199")]
+    public void SplitIsdAndNumber_ResolvesInternationalPrefix(
+        string phone,
+        string expectedIso2,
+        string expectedDialCode,
+        string expectedLocal)
+    {
+        var (isd, local) = PhoneHelper.SplitIsdAndNumber(
+            phone,
+            new IsdCodeService().AllCodes);
+
+        Assert.Equal(expectedIso2, isd.Iso2);
+        Assert.Equal(expectedDialCode, isd.DialCode);
+        Assert.Equal(expectedLocal, local);
+    }
+
+    [Fact]
+    public void SplitIsdAndNumber_LegacyNumberUsesDefaultIsdWithoutChangingLocalText()
+    {
+        var (isd, local) = PhoneHelper.SplitIsdAndNumber(
+            " 8777495343 ",
+            new IsdCodeService().AllCodes);
+
+        Assert.Equal("IN", isd.Iso2);
+        Assert.Equal("8777495343", local);
+    }
+
+    [Fact]
+    public void SplitIsdAndNumber_RespectsConfiguredFallbackCountry()
+    {
+        var (isd, local) = PhoneHelper.SplitIsdAndNumber(
+            "415 555 0199",
+            new IsdCodeService().AllCodes,
+            "US");
+
+        Assert.Equal("US", isd.Iso2);
+        Assert.Equal("415 555 0199", local);
     }
 
     [Fact]

@@ -23,6 +23,8 @@ public sealed class SettingsService
     private string? _lastDatabasePath;
     private bool _minimizeToTrayOnClose = true;
     private AppTheme _theme = AppTheme.WarmPaper;
+    private List<string> _customCategories = [];
+    private string _defaultIsdIso2 = "IN";
 
     public SettingsService()
         : this(
@@ -104,6 +106,62 @@ public sealed class SettingsService
         }
     }
 
+    public IReadOnlyList<string> CustomCategories => _customCategories.ToArray();
+
+    public string DefaultIsdIso2
+    {
+        get => _defaultIsdIso2;
+        set
+        {
+            var normalized = NormalizeIso2(value);
+            if (_defaultIsdIso2 == normalized)
+                return;
+
+            _defaultIsdIso2 = normalized;
+            SaveSettings();
+        }
+    }
+
+    public bool AddCustomCategory(string? name)
+    {
+        var normalized = CategoryCatalogService.NormalizeCategoryName(name);
+        if (!CategoryCatalogService.IsValidCustomCategoryName(normalized) ||
+            CategoryCatalogService.IsBuiltIn(normalized) ||
+            _customCategories.Contains(normalized, StringComparer.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        _customCategories.Add(normalized);
+        _customCategories = _customCategories
+            .OrderBy(category => category, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        SaveSettings();
+        return true;
+    }
+
+    public bool RemoveCustomCategory(string? name)
+    {
+        var normalized = CategoryCatalogService.NormalizeCategoryName(name);
+        if (normalized.Length == 0)
+            return false;
+
+        var removed = _customCategories.RemoveAll(category =>
+            string.Equals(category, normalized, StringComparison.OrdinalIgnoreCase)) > 0;
+
+        if (removed)
+            SaveSettings();
+
+        return removed;
+    }
+
+    private static string NormalizeIso2(string? iso2) =>
+        !string.IsNullOrWhiteSpace(iso2) &&
+        iso2.Trim().Length == 2 &&
+        iso2.Trim().All(char.IsAsciiLetter)
+            ? iso2.Trim().ToUpperInvariant()
+            : "IN";
+
     public AppTheme Theme
     {
         get => _theme;
@@ -163,7 +221,9 @@ public sealed class SettingsService
             {
                 LastDatabasePath = _lastDatabasePath,
                 MinimizeToTrayOnClose = _minimizeToTrayOnClose,
-                Theme = _theme.ToString()
+                Theme = _theme.ToString(),
+                CustomCategories = _customCategories.ToList(),
+                DefaultIsdIso2 = _defaultIsdIso2
             };
 
             File.WriteAllText(
@@ -210,6 +270,10 @@ public sealed class SettingsService
                              Enum.IsDefined(parsedTheme)
                         ? parsedTheme
                         : AppTheme.WarmPaper;
+                    _customCategories = new CategoryCatalogService()
+                        .CleanCustomCategories(document.CustomCategories)
+                        .ToList();
+                    _defaultIsdIso2 = NormalizeIso2(document.DefaultIsdIso2);
                     return;
                 }
             }
@@ -221,6 +285,8 @@ public sealed class SettingsService
 
         _minimizeToTrayOnClose = true;
         _theme = AppTheme.WarmPaper;
+        _customCategories = [];
+        _defaultIsdIso2 = "IN";
 
         foreach (var legacySettingsPath in _legacySettingsFilePaths)
         {
@@ -258,5 +324,9 @@ public sealed class SettingsService
         public bool MinimizeToTrayOnClose { get; set; } = true;
 
         public string? Theme { get; set; } = nameof(AppTheme.WarmPaper);
+
+        public List<string>? CustomCategories { get; set; } = [];
+
+        public string? DefaultIsdIso2 { get; set; } = "IN";
     }
 }

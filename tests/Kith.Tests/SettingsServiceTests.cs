@@ -147,6 +147,55 @@ public sealed class SettingsServiceTests : IDisposable
             migratedSettings.RootElement.GetProperty("LastDatabasePath").GetString());
     }
 
+
+    [Fact]
+    public void CustomCategories_AddDeduplicatePersistAndRemoveCaseInsensitively()
+    {
+        var service = CreateService();
+
+        Assert.True(service.AddCustomCategory("  Property   Client  "));
+        Assert.False(service.AddCustomCategory("property client"));
+        Assert.False(service.AddCustomCategory("Client"));
+        Assert.False(service.AddCustomCategory("   "));
+
+        var reloaded = CreateService();
+        Assert.Equal(new[] { "Property Client" }, reloaded.CustomCategories);
+
+        Assert.True(reloaded.RemoveCustomCategory("PROPERTY CLIENT"));
+        Assert.False(reloaded.RemoveCustomCategory("Property Client"));
+
+        var afterRemoval = CreateService();
+        Assert.Empty(afterRemoval.CustomCategories);
+    }
+
+    [Fact]
+    public void DefaultIsdIso2_DefaultsToIndiaAndPersistsSelection()
+    {
+        var service = CreateService();
+        Assert.Equal("IN", service.DefaultIsdIso2);
+
+        service.DefaultIsdIso2 = "us";
+
+        var reloaded = CreateService();
+        Assert.Equal("US", reloaded.DefaultIsdIso2);
+
+        using var settings = JsonDocument.Parse(File.ReadAllText(_settingsPath));
+        Assert.Equal(
+            "US",
+            settings.RootElement.GetProperty("DefaultIsdIso2").GetString());
+    }
+
+    [Fact]
+    public void DefaultIsdIso2_RejectsMalformedValuesAndFallsBackToIndia()
+    {
+        var service = CreateService();
+        service.DefaultIsdIso2 = "USA";
+        Assert.Equal("IN", service.DefaultIsdIso2);
+
+        service.DefaultIsdIso2 = "!";
+        Assert.Equal("IN", service.DefaultIsdIso2);
+    }
+
     private SettingsService CreateService()
     {
         return new SettingsService(

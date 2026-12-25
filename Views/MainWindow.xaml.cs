@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     private readonly PhoneNormalizationService _phoneNormalizationService = new();
     private readonly DuplicateService _duplicateService = new();
     private readonly ContactFilterService _contactFilterService = new();
+    private readonly CategoryCatalogService _categoryCatalogService = new();
     private readonly ContactStoreService _contactStoreService;
     private readonly WorkbookWatcherService _workbookWatcherService = new();
     private readonly GlobalHotkeyService _globalHotkeyService = new();
@@ -81,7 +82,7 @@ public partial class MainWindow : Window
 
     private void BtnSettings_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsDialog(_currentDbPath) { Owner = this };
+        var dialog = new SettingsDialog(_currentDbPath, _settingsService) { Owner = this };
         _settingsDialog = dialog;
 
         dialog.OpenDatabaseRequested += (_, _) =>
@@ -113,6 +114,7 @@ public partial class MainWindow : Window
         finally
         {
             _settingsDialog = null;
+            RefreshCategoryOptions();
         }
     }
 
@@ -278,9 +280,11 @@ public partial class MainWindow : Window
             var previous =
                 CategoryFilterCombo.SelectedItem as string ?? AllCategoriesLabel;
 
-            var options = _contactFilterService.BuildCategoryOptions(
-                _allContacts,
-                AllCategoriesLabel);
+            var options = new[] { AllCategoriesLabel }
+                .Concat(_categoryCatalogService.BuildCombinedCategories(
+                    _settingsService.CustomCategories,
+                    _contactFilterService.GetExistingCategories(_allContacts)))
+                .ToList();
 
             CategoryFilterCombo.ItemsSource = options;
 
@@ -430,7 +434,9 @@ public partial class MainWindow : Window
 
     private IEnumerable<string> GetExistingCategories()
     {
-        return _contactFilterService.GetExistingCategories(_allContacts);
+        return _categoryCatalogService.BuildCombinedCategories(
+            _settingsService.CustomCategories,
+            _contactFilterService.GetExistingCategories(_allContacts));
     }
 
     // DUPLICATE CONTACT DETECTION is handled by DuplicateService.
@@ -551,16 +557,16 @@ public partial class MainWindow : Window
         if (!ConfirmPendingExternalChange())
             return;
 
-        var dialog = new ContactDialog(GetExistingCategories())
+        var dialog = new ContactDialog(GetExistingCategories(), _settingsService)
         {
             Owner = this
         };
 
-        if (dialog.ShowDialog() != true ||
-            dialog.ResultContact is null)
-        {
+        var dialogResult = dialog.ShowDialog();
+        RefreshCategoryOptions();
+
+        if (dialogResult != true || dialog.ResultContact is null)
             return;
-        }
 
         var newContact = dialog.ResultContact;
 
@@ -603,16 +609,17 @@ public partial class MainWindow : Window
 
         var dialog = new ContactDialog(
             GetExistingCategories(),
+            _settingsService,
             selected)
         {
             Owner = this
         };
 
-        if (dialog.ShowDialog() != true ||
-            dialog.ResultContact is null)
-        {
+        var dialogResult = dialog.ShowDialog();
+        RefreshCategoryOptions();
+
+        if (dialogResult != true || dialog.ResultContact is null)
             return;
-        }
 
         var updatedContact = dialog.ResultContact;
 

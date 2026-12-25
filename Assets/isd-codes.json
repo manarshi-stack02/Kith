@@ -1,0 +1,1484 @@
+[
+  {
+    "country": "Afghanistan",
+    "iso2": "AF",
+    "dialCode": "+93",
+    "displayLabel": "Afghanistan (+93)"
+  },
+  {
+    "country": "Albania",
+    "iso2": "AL",
+    "dialCode": "+355",
+    "displayLabel": "Albania (+355)"
+  },
+  {
+    "country": "Algeria",
+    "iso2": "DZ",
+    "dialCode": "+213",
+    "displayLabel": "Algeria (+213)"
+  },
+  {
+    "country": "American Samoa",
+    "iso2": "AS",
+    "dialCode": "+1-684",
+    "displayLabel": "American Samoa (+1-684)"
+  },
+  {
+    "country": "Andorra",
+    "iso2": "AD",
+    "dialCode": "+376",
+    "displayLabel": "Andorra (+376)"
+  },
+  {
+    "country": "Angola",
+    "iso2": "AO",
+    "dialCode": "+244",
+    "displayLabel": "Angola (+244)"
+  },
+  {
+    "country": "Anguilla",
+    "iso2": "AI",
+    "dialCode": "+1-264",
+    "displayLabel": "Anguilla (+1-264)"
+  },
+  {
+    "country": "Antigua and Barbuda",
+    "iso2": "AG",
+    "dialCode": "+1-268",
+    "displayLabel": "Antigua and Barbuda (+1-268)"
+  },
+  {
+    "country": "Argentina",
+    "iso2": "AR",
+    "dialCode": "+54",
+    "displayLabel": "Argentina (+54)"
+  },
+  {
+    "country": "Armenia",
+    "iso2": "AM",
+    "dialCode": "+374",
+    "displayLabel": "Armenia (+374)"
+  },
+  {
+    "country": "Aruba",
+    "iso2": "AW",
+    "dialCode": "+297",
+    "displayLabel": "Aruba (+297)"
+  },
+  {
+    "country": "Australia",
+    "iso2": "AU",
+    "dialCode": "+61",
+    "displayLabel": "Australia (+61)"
+  },
+  {
+    "country": "Austria",
+    "iso2": "AT",
+    "dialCode": "+43",
+    "displayLabel": "Austria (+43)"
+  },
+  {
+    "country": "Azerbaijan",
+    "iso2": "AZ",
+    "dialCode": "+994",
+    "displayLabel": "Azerbaijan (+994)"
+  },
+  {
+    "country": "Bahamas",
+    "iso2": "BS",
+    "dialCode": "+1-242",
+    "displayLabel": "Bahamas (+1-242)"
+  },
+  {
+    "country": "Bahrain",
+    "iso2": "BH",
+    "dialCode": "+973",
+    "displayLabel": "Bahrain (+973)"
+  },
+  {
+    "country": "Bangladesh",
+    "iso2": "BD",
+    "dialCode": "+880",
+    "displayLabel": "Bangladesh (+880)"
+  },
+  {
+    "country": "Barbados",
+    "iso2": "BB",
+    "dialCode": "+1-246",
+    "displayLabel": "Barbados (+1-246)"
+  },
+  {
+    "country": "Belarus",
+    "iso2": "BY",
+    "dialCode": "+375",
+    "displayLabel": "Belarus (+375)"
+  },
+  {
+    "country": "Belgium",
+    "iso2": "BE",
+    "dialCode": "+32",
+    "displayLabel": "Belgium (+32)"
+  },
+  {
+    "country": "Belize",
+    "iso2": "BZ",
+    "dialCode": "+501",
+    "displayLabel": "Belize (+501)"
+  },
+  {
+    "country": "Benin",
+    "iso2": "BJ",
+    "dialCode": "+229",
+    "displayLabel": "Benin (+229)"
+  },
+  {
+    "country": "Bermuda",
+    "iso2": "BM",
+    "dialCode": "+1-441",
+    "displayLabel": "Bermuda (+1-441)"
+  },
+  {
+    "country": "Bhutan",
+    "iso2": "BT",
+    "dialCode": "+975",
+    "displayLabel": "Bhutan (+975)"
+  },
+  {
+    "country": "Bolivia, Plurinational State of",
+    "iso2": "BO",
+    "dialCode": "+591",
+    "displayLabel": "Bolivia, Plurinational State of (+591)"
+  },
+  {
+    "country": "Bonaire, Sint Eustatius and Saba",
+    "iso2": "BQ",
+    "dialCode": "+599",
+    "displayLabel": "Bonaire, Sint Eustatius and Saba (+599)"
+  },
+  {
+    "country": "Bosnia and Herzegovina",
+    "iso2": "BA",
+    "dialCode": "+387",
+    "displayLabel": "Bosnia and Herzegovina (+387)"
+  },
+  {
+    "country": "Botswana",
+    "iso2": "BW",
+    "dialCode": "+267",
+    "displayLabel": "Botswana (+267)"
+  },
+  {
+    "country": "Brazil",
+    "iso2": "BR",
+    "dialCode": "+55",
+    "displayLabel": "Brazil (+55)"
+  },
+  {
+    "country": "British Indian Ocean Territory",
+    "iso2": "IO",
+    "dialCode": "+246",
+    "displayLabel": "British Indian Ocean Territory (+246)"
+  },
+  {
+    "country": "Brunei Darussalam",
+    "iso2": "BN",
+    "dialCode": "+673",
+    "displayLabel": "Brunei Darussalam (+673)"
+  },
+  {
+    "country": "Bulgaria",
+    "iso2": "BG",
+    "dialCode": "+359",
+    "displayLabel": "Bulgaria (+359)"
+  },
+  {
+    "country": "Burkina Faso",
+    "iso2": "BF",
+    "dialCode": "+226",
+    "displayLabel": "Burkina Faso (+226)"
+  },
+  {
+    "country": "Burundi",
+    "iso2": "BI",
+    "dialCode": "+257",
+    "displayLabel": "Burundi (+257)"
+  },
+  {
+    "country": "Cabo Verde",
+    "iso2": "CV",
+    "dialCode": "+238",
+    "displayLabel": "Cabo Verde (+238)"
+  },
+  {
+    "country": "Cambodia",
+    "iso2": "KH",
+    "dialCode": "+855",
+    "displayLabel": "Cambodia (+855)"
+  },
+  {
+    "country": "Cameroon",
+    "iso2": "CM",
+    "dialCode": "+237",
+    "displayLabel": "Cameroon (+237)"
+  },
+  {
+    "country": "Canada",
+    "iso2": "CA",
+    "dialCode": "+1",
+    "displayLabel": "Canada (+1)"
+  },
+  {
+    "country": "Cayman Islands",
+    "iso2": "KY",
+    "dialCode": "+1-345",
+    "displayLabel": "Cayman Islands (+1-345)"
+  },
+  {
+    "country": "Central African Republic",
+    "iso2": "CF",
+    "dialCode": "+236",
+    "displayLabel": "Central African Republic (+236)"
+  },
+  {
+    "country": "Chad",
+    "iso2": "TD",
+    "dialCode": "+235",
+    "displayLabel": "Chad (+235)"
+  },
+  {
+    "country": "Chile",
+    "iso2": "CL",
+    "dialCode": "+56",
+    "displayLabel": "Chile (+56)"
+  },
+  {
+    "country": "China",
+    "iso2": "CN",
+    "dialCode": "+86",
+    "displayLabel": "China (+86)"
+  },
+  {
+    "country": "Christmas Island",
+    "iso2": "CX",
+    "dialCode": "+61",
+    "displayLabel": "Christmas Island (+61)"
+  },
+  {
+    "country": "Cocos (Keeling) Islands",
+    "iso2": "CC",
+    "dialCode": "+61",
+    "displayLabel": "Cocos (Keeling) Islands (+61)"
+  },
+  {
+    "country": "Colombia",
+    "iso2": "CO",
+    "dialCode": "+57",
+    "displayLabel": "Colombia (+57)"
+  },
+  {
+    "country": "Comoros",
+    "iso2": "KM",
+    "dialCode": "+269",
+    "displayLabel": "Comoros (+269)"
+  },
+  {
+    "country": "Congo",
+    "iso2": "CG",
+    "dialCode": "+242",
+    "displayLabel": "Congo (+242)"
+  },
+  {
+    "country": "Congo, The Democratic Republic of the",
+    "iso2": "CD",
+    "dialCode": "+243",
+    "displayLabel": "Congo, The Democratic Republic of the (+243)"
+  },
+  {
+    "country": "Cook Islands",
+    "iso2": "CK",
+    "dialCode": "+682",
+    "displayLabel": "Cook Islands (+682)"
+  },
+  {
+    "country": "Costa Rica",
+    "iso2": "CR",
+    "dialCode": "+506",
+    "displayLabel": "Costa Rica (+506)"
+  },
+  {
+    "country": "Croatia",
+    "iso2": "HR",
+    "dialCode": "+385",
+    "displayLabel": "Croatia (+385)"
+  },
+  {
+    "country": "Cuba",
+    "iso2": "CU",
+    "dialCode": "+53",
+    "displayLabel": "Cuba (+53)"
+  },
+  {
+    "country": "Curaçao",
+    "iso2": "CW",
+    "dialCode": "+599",
+    "displayLabel": "Curaçao (+599)"
+  },
+  {
+    "country": "Cyprus",
+    "iso2": "CY",
+    "dialCode": "+357",
+    "displayLabel": "Cyprus (+357)"
+  },
+  {
+    "country": "Czechia",
+    "iso2": "CZ",
+    "dialCode": "+420",
+    "displayLabel": "Czechia (+420)"
+  },
+  {
+    "country": "Côte d'Ivoire",
+    "iso2": "CI",
+    "dialCode": "+225",
+    "displayLabel": "Côte d'Ivoire (+225)"
+  },
+  {
+    "country": "Denmark",
+    "iso2": "DK",
+    "dialCode": "+45",
+    "displayLabel": "Denmark (+45)"
+  },
+  {
+    "country": "Djibouti",
+    "iso2": "DJ",
+    "dialCode": "+253",
+    "displayLabel": "Djibouti (+253)"
+  },
+  {
+    "country": "Dominica",
+    "iso2": "DM",
+    "dialCode": "+1-767",
+    "displayLabel": "Dominica (+1-767)"
+  },
+  {
+    "country": "Dominican Republic",
+    "iso2": "DO",
+    "dialCode": "+1-809",
+    "displayLabel": "Dominican Republic (+1-809)"
+  },
+  {
+    "country": "Ecuador",
+    "iso2": "EC",
+    "dialCode": "+593",
+    "displayLabel": "Ecuador (+593)"
+  },
+  {
+    "country": "Egypt",
+    "iso2": "EG",
+    "dialCode": "+20",
+    "displayLabel": "Egypt (+20)"
+  },
+  {
+    "country": "El Salvador",
+    "iso2": "SV",
+    "dialCode": "+503",
+    "displayLabel": "El Salvador (+503)"
+  },
+  {
+    "country": "Equatorial Guinea",
+    "iso2": "GQ",
+    "dialCode": "+240",
+    "displayLabel": "Equatorial Guinea (+240)"
+  },
+  {
+    "country": "Eritrea",
+    "iso2": "ER",
+    "dialCode": "+291",
+    "displayLabel": "Eritrea (+291)"
+  },
+  {
+    "country": "Estonia",
+    "iso2": "EE",
+    "dialCode": "+372",
+    "displayLabel": "Estonia (+372)"
+  },
+  {
+    "country": "Eswatini",
+    "iso2": "SZ",
+    "dialCode": "+268",
+    "displayLabel": "Eswatini (+268)"
+  },
+  {
+    "country": "Ethiopia",
+    "iso2": "ET",
+    "dialCode": "+251",
+    "displayLabel": "Ethiopia (+251)"
+  },
+  {
+    "country": "Falkland Islands (Malvinas)",
+    "iso2": "FK",
+    "dialCode": "+500",
+    "displayLabel": "Falkland Islands (Malvinas) (+500)"
+  },
+  {
+    "country": "Faroe Islands",
+    "iso2": "FO",
+    "dialCode": "+298",
+    "displayLabel": "Faroe Islands (+298)"
+  },
+  {
+    "country": "Fiji",
+    "iso2": "FJ",
+    "dialCode": "+679",
+    "displayLabel": "Fiji (+679)"
+  },
+  {
+    "country": "Finland",
+    "iso2": "FI",
+    "dialCode": "+358",
+    "displayLabel": "Finland (+358)"
+  },
+  {
+    "country": "France",
+    "iso2": "FR",
+    "dialCode": "+33",
+    "displayLabel": "France (+33)"
+  },
+  {
+    "country": "French Guiana",
+    "iso2": "GF",
+    "dialCode": "+594",
+    "displayLabel": "French Guiana (+594)"
+  },
+  {
+    "country": "French Polynesia",
+    "iso2": "PF",
+    "dialCode": "+689",
+    "displayLabel": "French Polynesia (+689)"
+  },
+  {
+    "country": "French Southern Territories",
+    "iso2": "TF",
+    "dialCode": "+262",
+    "displayLabel": "French Southern Territories (+262)"
+  },
+  {
+    "country": "Gabon",
+    "iso2": "GA",
+    "dialCode": "+241",
+    "displayLabel": "Gabon (+241)"
+  },
+  {
+    "country": "Gambia",
+    "iso2": "GM",
+    "dialCode": "+220",
+    "displayLabel": "Gambia (+220)"
+  },
+  {
+    "country": "Georgia",
+    "iso2": "GE",
+    "dialCode": "+995",
+    "displayLabel": "Georgia (+995)"
+  },
+  {
+    "country": "Germany",
+    "iso2": "DE",
+    "dialCode": "+49",
+    "displayLabel": "Germany (+49)"
+  },
+  {
+    "country": "Ghana",
+    "iso2": "GH",
+    "dialCode": "+233",
+    "displayLabel": "Ghana (+233)"
+  },
+  {
+    "country": "Gibraltar",
+    "iso2": "GI",
+    "dialCode": "+350",
+    "displayLabel": "Gibraltar (+350)"
+  },
+  {
+    "country": "Greece",
+    "iso2": "GR",
+    "dialCode": "+30",
+    "displayLabel": "Greece (+30)"
+  },
+  {
+    "country": "Greenland",
+    "iso2": "GL",
+    "dialCode": "+299",
+    "displayLabel": "Greenland (+299)"
+  },
+  {
+    "country": "Grenada",
+    "iso2": "GD",
+    "dialCode": "+1-473",
+    "displayLabel": "Grenada (+1-473)"
+  },
+  {
+    "country": "Guadeloupe",
+    "iso2": "GP",
+    "dialCode": "+590",
+    "displayLabel": "Guadeloupe (+590)"
+  },
+  {
+    "country": "Guam",
+    "iso2": "GU",
+    "dialCode": "+1-671",
+    "displayLabel": "Guam (+1-671)"
+  },
+  {
+    "country": "Guatemala",
+    "iso2": "GT",
+    "dialCode": "+502",
+    "displayLabel": "Guatemala (+502)"
+  },
+  {
+    "country": "Guernsey",
+    "iso2": "GG",
+    "dialCode": "+44-1481",
+    "displayLabel": "Guernsey (+44-1481)"
+  },
+  {
+    "country": "Guinea",
+    "iso2": "GN",
+    "dialCode": "+224",
+    "displayLabel": "Guinea (+224)"
+  },
+  {
+    "country": "Guinea-Bissau",
+    "iso2": "GW",
+    "dialCode": "+245",
+    "displayLabel": "Guinea-Bissau (+245)"
+  },
+  {
+    "country": "Guyana",
+    "iso2": "GY",
+    "dialCode": "+592",
+    "displayLabel": "Guyana (+592)"
+  },
+  {
+    "country": "Haiti",
+    "iso2": "HT",
+    "dialCode": "+509",
+    "displayLabel": "Haiti (+509)"
+  },
+  {
+    "country": "Heard Island and McDonald Islands",
+    "iso2": "HM",
+    "dialCode": "+672",
+    "displayLabel": "Heard Island and McDonald Islands (+672)"
+  },
+  {
+    "country": "Holy See (Vatican City State)",
+    "iso2": "VA",
+    "dialCode": "+39",
+    "displayLabel": "Holy See (Vatican City State) (+39)"
+  },
+  {
+    "country": "Honduras",
+    "iso2": "HN",
+    "dialCode": "+504",
+    "displayLabel": "Honduras (+504)"
+  },
+  {
+    "country": "Hong Kong",
+    "iso2": "HK",
+    "dialCode": "+852",
+    "displayLabel": "Hong Kong (+852)"
+  },
+  {
+    "country": "Hungary",
+    "iso2": "HU",
+    "dialCode": "+36",
+    "displayLabel": "Hungary (+36)"
+  },
+  {
+    "country": "Iceland",
+    "iso2": "IS",
+    "dialCode": "+354",
+    "displayLabel": "Iceland (+354)"
+  },
+  {
+    "country": "India",
+    "iso2": "IN",
+    "dialCode": "+91",
+    "displayLabel": "India (+91)"
+  },
+  {
+    "country": "Indonesia",
+    "iso2": "ID",
+    "dialCode": "+62",
+    "displayLabel": "Indonesia (+62)"
+  },
+  {
+    "country": "Iran, Islamic Republic of",
+    "iso2": "IR",
+    "dialCode": "+98",
+    "displayLabel": "Iran, Islamic Republic of (+98)"
+  },
+  {
+    "country": "Iraq",
+    "iso2": "IQ",
+    "dialCode": "+964",
+    "displayLabel": "Iraq (+964)"
+  },
+  {
+    "country": "Ireland",
+    "iso2": "IE",
+    "dialCode": "+353",
+    "displayLabel": "Ireland (+353)"
+  },
+  {
+    "country": "Isle of Man",
+    "iso2": "IM",
+    "dialCode": "+44-1624",
+    "displayLabel": "Isle of Man (+44-1624)"
+  },
+  {
+    "country": "Israel",
+    "iso2": "IL",
+    "dialCode": "+972",
+    "displayLabel": "Israel (+972)"
+  },
+  {
+    "country": "Italy",
+    "iso2": "IT",
+    "dialCode": "+39",
+    "displayLabel": "Italy (+39)"
+  },
+  {
+    "country": "Jamaica",
+    "iso2": "JM",
+    "dialCode": "+1-876",
+    "displayLabel": "Jamaica (+1-876)"
+  },
+  {
+    "country": "Japan",
+    "iso2": "JP",
+    "dialCode": "+81",
+    "displayLabel": "Japan (+81)"
+  },
+  {
+    "country": "Jersey",
+    "iso2": "JE",
+    "dialCode": "+44-1534",
+    "displayLabel": "Jersey (+44-1534)"
+  },
+  {
+    "country": "Jordan",
+    "iso2": "JO",
+    "dialCode": "+962",
+    "displayLabel": "Jordan (+962)"
+  },
+  {
+    "country": "Kazakhstan",
+    "iso2": "KZ",
+    "dialCode": "+7-6",
+    "displayLabel": "Kazakhstan (+7-6)"
+  },
+  {
+    "country": "Kenya",
+    "iso2": "KE",
+    "dialCode": "+254",
+    "displayLabel": "Kenya (+254)"
+  },
+  {
+    "country": "Kiribati",
+    "iso2": "KI",
+    "dialCode": "+686",
+    "displayLabel": "Kiribati (+686)"
+  },
+  {
+    "country": "Korea, Democratic People's Republic of",
+    "iso2": "KP",
+    "dialCode": "+850",
+    "displayLabel": "Korea, Democratic People's Republic of (+850)"
+  },
+  {
+    "country": "Korea, Republic of",
+    "iso2": "KR",
+    "dialCode": "+82",
+    "displayLabel": "Korea, Republic of (+82)"
+  },
+  {
+    "country": "Kuwait",
+    "iso2": "KW",
+    "dialCode": "+965",
+    "displayLabel": "Kuwait (+965)"
+  },
+  {
+    "country": "Kyrgyzstan",
+    "iso2": "KG",
+    "dialCode": "+996",
+    "displayLabel": "Kyrgyzstan (+996)"
+  },
+  {
+    "country": "Lao People's Democratic Republic",
+    "iso2": "LA",
+    "dialCode": "+856",
+    "displayLabel": "Lao People's Democratic Republic (+856)"
+  },
+  {
+    "country": "Latvia",
+    "iso2": "LV",
+    "dialCode": "+371",
+    "displayLabel": "Latvia (+371)"
+  },
+  {
+    "country": "Lebanon",
+    "iso2": "LB",
+    "dialCode": "+961",
+    "displayLabel": "Lebanon (+961)"
+  },
+  {
+    "country": "Lesotho",
+    "iso2": "LS",
+    "dialCode": "+266",
+    "displayLabel": "Lesotho (+266)"
+  },
+  {
+    "country": "Liberia",
+    "iso2": "LR",
+    "dialCode": "+231",
+    "displayLabel": "Liberia (+231)"
+  },
+  {
+    "country": "Libya",
+    "iso2": "LY",
+    "dialCode": "+218",
+    "displayLabel": "Libya (+218)"
+  },
+  {
+    "country": "Liechtenstein",
+    "iso2": "LI",
+    "dialCode": "+423",
+    "displayLabel": "Liechtenstein (+423)"
+  },
+  {
+    "country": "Lithuania",
+    "iso2": "LT",
+    "dialCode": "+370",
+    "displayLabel": "Lithuania (+370)"
+  },
+  {
+    "country": "Luxembourg",
+    "iso2": "LU",
+    "dialCode": "+352",
+    "displayLabel": "Luxembourg (+352)"
+  },
+  {
+    "country": "Macao",
+    "iso2": "MO",
+    "dialCode": "+853",
+    "displayLabel": "Macao (+853)"
+  },
+  {
+    "country": "Madagascar",
+    "iso2": "MG",
+    "dialCode": "+261",
+    "displayLabel": "Madagascar (+261)"
+  },
+  {
+    "country": "Malawi",
+    "iso2": "MW",
+    "dialCode": "+265",
+    "displayLabel": "Malawi (+265)"
+  },
+  {
+    "country": "Malaysia",
+    "iso2": "MY",
+    "dialCode": "+60",
+    "displayLabel": "Malaysia (+60)"
+  },
+  {
+    "country": "Maldives",
+    "iso2": "MV",
+    "dialCode": "+960",
+    "displayLabel": "Maldives (+960)"
+  },
+  {
+    "country": "Mali",
+    "iso2": "ML",
+    "dialCode": "+223",
+    "displayLabel": "Mali (+223)"
+  },
+  {
+    "country": "Malta",
+    "iso2": "MT",
+    "dialCode": "+356",
+    "displayLabel": "Malta (+356)"
+  },
+  {
+    "country": "Marshall Islands",
+    "iso2": "MH",
+    "dialCode": "+692",
+    "displayLabel": "Marshall Islands (+692)"
+  },
+  {
+    "country": "Martinique",
+    "iso2": "MQ",
+    "dialCode": "+596",
+    "displayLabel": "Martinique (+596)"
+  },
+  {
+    "country": "Mauritania",
+    "iso2": "MR",
+    "dialCode": "+222",
+    "displayLabel": "Mauritania (+222)"
+  },
+  {
+    "country": "Mauritius",
+    "iso2": "MU",
+    "dialCode": "+230",
+    "displayLabel": "Mauritius (+230)"
+  },
+  {
+    "country": "Mayotte",
+    "iso2": "YT",
+    "dialCode": "+262",
+    "displayLabel": "Mayotte (+262)"
+  },
+  {
+    "country": "Mexico",
+    "iso2": "MX",
+    "dialCode": "+52",
+    "displayLabel": "Mexico (+52)"
+  },
+  {
+    "country": "Micronesia, Federated States of",
+    "iso2": "FM",
+    "dialCode": "+691",
+    "displayLabel": "Micronesia, Federated States of (+691)"
+  },
+  {
+    "country": "Moldova, Republic of",
+    "iso2": "MD",
+    "dialCode": "+373",
+    "displayLabel": "Moldova, Republic of (+373)"
+  },
+  {
+    "country": "Monaco",
+    "iso2": "MC",
+    "dialCode": "+377",
+    "displayLabel": "Monaco (+377)"
+  },
+  {
+    "country": "Mongolia",
+    "iso2": "MN",
+    "dialCode": "+976",
+    "displayLabel": "Mongolia (+976)"
+  },
+  {
+    "country": "Montenegro",
+    "iso2": "ME",
+    "dialCode": "+382",
+    "displayLabel": "Montenegro (+382)"
+  },
+  {
+    "country": "Montserrat",
+    "iso2": "MS",
+    "dialCode": "+1-664",
+    "displayLabel": "Montserrat (+1-664)"
+  },
+  {
+    "country": "Morocco",
+    "iso2": "MA",
+    "dialCode": "+212",
+    "displayLabel": "Morocco (+212)"
+  },
+  {
+    "country": "Mozambique",
+    "iso2": "MZ",
+    "dialCode": "+258",
+    "displayLabel": "Mozambique (+258)"
+  },
+  {
+    "country": "Myanmar",
+    "iso2": "MM",
+    "dialCode": "+95",
+    "displayLabel": "Myanmar (+95)"
+  },
+  {
+    "country": "Namibia",
+    "iso2": "NA",
+    "dialCode": "+264",
+    "displayLabel": "Namibia (+264)"
+  },
+  {
+    "country": "Nauru",
+    "iso2": "NR",
+    "dialCode": "+674",
+    "displayLabel": "Nauru (+674)"
+  },
+  {
+    "country": "Nepal",
+    "iso2": "NP",
+    "dialCode": "+977",
+    "displayLabel": "Nepal (+977)"
+  },
+  {
+    "country": "Netherlands",
+    "iso2": "NL",
+    "dialCode": "+31",
+    "displayLabel": "Netherlands (+31)"
+  },
+  {
+    "country": "New Caledonia",
+    "iso2": "NC",
+    "dialCode": "+687",
+    "displayLabel": "New Caledonia (+687)"
+  },
+  {
+    "country": "New Zealand",
+    "iso2": "NZ",
+    "dialCode": "+64",
+    "displayLabel": "New Zealand (+64)"
+  },
+  {
+    "country": "Nicaragua",
+    "iso2": "NI",
+    "dialCode": "+505",
+    "displayLabel": "Nicaragua (+505)"
+  },
+  {
+    "country": "Niger",
+    "iso2": "NE",
+    "dialCode": "+227",
+    "displayLabel": "Niger (+227)"
+  },
+  {
+    "country": "Nigeria",
+    "iso2": "NG",
+    "dialCode": "+234",
+    "displayLabel": "Nigeria (+234)"
+  },
+  {
+    "country": "Niue",
+    "iso2": "NU",
+    "dialCode": "+683",
+    "displayLabel": "Niue (+683)"
+  },
+  {
+    "country": "Norfolk Island",
+    "iso2": "NF",
+    "dialCode": "+672",
+    "displayLabel": "Norfolk Island (+672)"
+  },
+  {
+    "country": "North Macedonia",
+    "iso2": "MK",
+    "dialCode": "+389",
+    "displayLabel": "North Macedonia (+389)"
+  },
+  {
+    "country": "Northern Mariana Islands",
+    "iso2": "MP",
+    "dialCode": "+1-670",
+    "displayLabel": "Northern Mariana Islands (+1-670)"
+  },
+  {
+    "country": "Norway",
+    "iso2": "NO",
+    "dialCode": "+47",
+    "displayLabel": "Norway (+47)"
+  },
+  {
+    "country": "Oman",
+    "iso2": "OM",
+    "dialCode": "+968",
+    "displayLabel": "Oman (+968)"
+  },
+  {
+    "country": "Pakistan",
+    "iso2": "PK",
+    "dialCode": "+92",
+    "displayLabel": "Pakistan (+92)"
+  },
+  {
+    "country": "Palau",
+    "iso2": "PW",
+    "dialCode": "+680",
+    "displayLabel": "Palau (+680)"
+  },
+  {
+    "country": "Palestine, State of",
+    "iso2": "PS",
+    "dialCode": "+970",
+    "displayLabel": "Palestine, State of (+970)"
+  },
+  {
+    "country": "Panama",
+    "iso2": "PA",
+    "dialCode": "+507",
+    "displayLabel": "Panama (+507)"
+  },
+  {
+    "country": "Papua New Guinea",
+    "iso2": "PG",
+    "dialCode": "+675",
+    "displayLabel": "Papua New Guinea (+675)"
+  },
+  {
+    "country": "Paraguay",
+    "iso2": "PY",
+    "dialCode": "+595",
+    "displayLabel": "Paraguay (+595)"
+  },
+  {
+    "country": "Peru",
+    "iso2": "PE",
+    "dialCode": "+51",
+    "displayLabel": "Peru (+51)"
+  },
+  {
+    "country": "Philippines",
+    "iso2": "PH",
+    "dialCode": "+63",
+    "displayLabel": "Philippines (+63)"
+  },
+  {
+    "country": "Pitcairn",
+    "iso2": "PN",
+    "dialCode": "+64",
+    "displayLabel": "Pitcairn (+64)"
+  },
+  {
+    "country": "Poland",
+    "iso2": "PL",
+    "dialCode": "+48",
+    "displayLabel": "Poland (+48)"
+  },
+  {
+    "country": "Portugal",
+    "iso2": "PT",
+    "dialCode": "+351",
+    "displayLabel": "Portugal (+351)"
+  },
+  {
+    "country": "Puerto Rico",
+    "iso2": "PR",
+    "dialCode": "+1-787",
+    "displayLabel": "Puerto Rico (+1-787)"
+  },
+  {
+    "country": "Qatar",
+    "iso2": "QA",
+    "dialCode": "+974",
+    "displayLabel": "Qatar (+974)"
+  },
+  {
+    "country": "Romania",
+    "iso2": "RO",
+    "dialCode": "+40",
+    "displayLabel": "Romania (+40)"
+  },
+  {
+    "country": "Russian Federation",
+    "iso2": "RU",
+    "dialCode": "+7",
+    "displayLabel": "Russian Federation (+7)"
+  },
+  {
+    "country": "Rwanda",
+    "iso2": "RW",
+    "dialCode": "+250",
+    "displayLabel": "Rwanda (+250)"
+  },
+  {
+    "country": "Réunion",
+    "iso2": "RE",
+    "dialCode": "+262",
+    "displayLabel": "Réunion (+262)"
+  },
+  {
+    "country": "Saint Barthélemy",
+    "iso2": "BL",
+    "dialCode": "+590",
+    "displayLabel": "Saint Barthélemy (+590)"
+  },
+  {
+    "country": "Saint Helena, Ascension and Tristan da Cunha",
+    "iso2": "SH",
+    "dialCode": "+290",
+    "displayLabel": "Saint Helena, Ascension and Tristan da Cunha (+290)"
+  },
+  {
+    "country": "Saint Kitts and Nevis",
+    "iso2": "KN",
+    "dialCode": "+1-869",
+    "displayLabel": "Saint Kitts and Nevis (+1-869)"
+  },
+  {
+    "country": "Saint Lucia",
+    "iso2": "LC",
+    "dialCode": "+1-758",
+    "displayLabel": "Saint Lucia (+1-758)"
+  },
+  {
+    "country": "Saint Martin (French part)",
+    "iso2": "MF",
+    "dialCode": "+590",
+    "displayLabel": "Saint Martin (French part) (+590)"
+  },
+  {
+    "country": "Saint Pierre and Miquelon",
+    "iso2": "PM",
+    "dialCode": "+508",
+    "displayLabel": "Saint Pierre and Miquelon (+508)"
+  },
+  {
+    "country": "Saint Vincent and the Grenadines",
+    "iso2": "VC",
+    "dialCode": "+1-784",
+    "displayLabel": "Saint Vincent and the Grenadines (+1-784)"
+  },
+  {
+    "country": "Samoa",
+    "iso2": "WS",
+    "dialCode": "+685",
+    "displayLabel": "Samoa (+685)"
+  },
+  {
+    "country": "San Marino",
+    "iso2": "SM",
+    "dialCode": "+378",
+    "displayLabel": "San Marino (+378)"
+  },
+  {
+    "country": "Sao Tome and Principe",
+    "iso2": "ST",
+    "dialCode": "+239",
+    "displayLabel": "Sao Tome and Principe (+239)"
+  },
+  {
+    "country": "Saudi Arabia",
+    "iso2": "SA",
+    "dialCode": "+966",
+    "displayLabel": "Saudi Arabia (+966)"
+  },
+  {
+    "country": "Senegal",
+    "iso2": "SN",
+    "dialCode": "+221",
+    "displayLabel": "Senegal (+221)"
+  },
+  {
+    "country": "Serbia",
+    "iso2": "RS",
+    "dialCode": "+381",
+    "displayLabel": "Serbia (+381)"
+  },
+  {
+    "country": "Seychelles",
+    "iso2": "SC",
+    "dialCode": "+248",
+    "displayLabel": "Seychelles (+248)"
+  },
+  {
+    "country": "Sierra Leone",
+    "iso2": "SL",
+    "dialCode": "+232",
+    "displayLabel": "Sierra Leone (+232)"
+  },
+  {
+    "country": "Singapore",
+    "iso2": "SG",
+    "dialCode": "+65",
+    "displayLabel": "Singapore (+65)"
+  },
+  {
+    "country": "Sint Maarten (Dutch part)",
+    "iso2": "SX",
+    "dialCode": "+1-721",
+    "displayLabel": "Sint Maarten (Dutch part) (+1-721)"
+  },
+  {
+    "country": "Slovakia",
+    "iso2": "SK",
+    "dialCode": "+421",
+    "displayLabel": "Slovakia (+421)"
+  },
+  {
+    "country": "Slovenia",
+    "iso2": "SI",
+    "dialCode": "+386",
+    "displayLabel": "Slovenia (+386)"
+  },
+  {
+    "country": "Solomon Islands",
+    "iso2": "SB",
+    "dialCode": "+677",
+    "displayLabel": "Solomon Islands (+677)"
+  },
+  {
+    "country": "Somalia",
+    "iso2": "SO",
+    "dialCode": "+252",
+    "displayLabel": "Somalia (+252)"
+  },
+  {
+    "country": "South Africa",
+    "iso2": "ZA",
+    "dialCode": "+27",
+    "displayLabel": "South Africa (+27)"
+  },
+  {
+    "country": "South Georgia and the South Sandwich Islands",
+    "iso2": "GS",
+    "dialCode": "+500",
+    "displayLabel": "South Georgia and the South Sandwich Islands (+500)"
+  },
+  {
+    "country": "South Sudan",
+    "iso2": "SS",
+    "dialCode": "+211",
+    "displayLabel": "South Sudan (+211)"
+  },
+  {
+    "country": "Spain",
+    "iso2": "ES",
+    "dialCode": "+34",
+    "displayLabel": "Spain (+34)"
+  },
+  {
+    "country": "Sri Lanka",
+    "iso2": "LK",
+    "dialCode": "+94",
+    "displayLabel": "Sri Lanka (+94)"
+  },
+  {
+    "country": "Sudan",
+    "iso2": "SD",
+    "dialCode": "+249",
+    "displayLabel": "Sudan (+249)"
+  },
+  {
+    "country": "Suriname",
+    "iso2": "SR",
+    "dialCode": "+597",
+    "displayLabel": "Suriname (+597)"
+  },
+  {
+    "country": "Svalbard and Jan Mayen",
+    "iso2": "SJ",
+    "dialCode": "+47-79",
+    "displayLabel": "Svalbard and Jan Mayen (+47-79)"
+  },
+  {
+    "country": "Sweden",
+    "iso2": "SE",
+    "dialCode": "+46",
+    "displayLabel": "Sweden (+46)"
+  },
+  {
+    "country": "Switzerland",
+    "iso2": "CH",
+    "dialCode": "+41",
+    "displayLabel": "Switzerland (+41)"
+  },
+  {
+    "country": "Syrian Arab Republic",
+    "iso2": "SY",
+    "dialCode": "+963",
+    "displayLabel": "Syrian Arab Republic (+963)"
+  },
+  {
+    "country": "Taiwan, Province of China",
+    "iso2": "TW",
+    "dialCode": "+886",
+    "displayLabel": "Taiwan, Province of China (+886)"
+  },
+  {
+    "country": "Tajikistan",
+    "iso2": "TJ",
+    "dialCode": "+992",
+    "displayLabel": "Tajikistan (+992)"
+  },
+  {
+    "country": "Tanzania, United Republic of",
+    "iso2": "TZ",
+    "dialCode": "+255",
+    "displayLabel": "Tanzania, United Republic of (+255)"
+  },
+  {
+    "country": "Thailand",
+    "iso2": "TH",
+    "dialCode": "+66",
+    "displayLabel": "Thailand (+66)"
+  },
+  {
+    "country": "Timor-Leste",
+    "iso2": "TL",
+    "dialCode": "+670",
+    "displayLabel": "Timor-Leste (+670)"
+  },
+  {
+    "country": "Togo",
+    "iso2": "TG",
+    "dialCode": "+228",
+    "displayLabel": "Togo (+228)"
+  },
+  {
+    "country": "Tokelau",
+    "iso2": "TK",
+    "dialCode": "+690",
+    "displayLabel": "Tokelau (+690)"
+  },
+  {
+    "country": "Tonga",
+    "iso2": "TO",
+    "dialCode": "+676",
+    "displayLabel": "Tonga (+676)"
+  },
+  {
+    "country": "Trinidad and Tobago",
+    "iso2": "TT",
+    "dialCode": "+1-868",
+    "displayLabel": "Trinidad and Tobago (+1-868)"
+  },
+  {
+    "country": "Tunisia",
+    "iso2": "TN",
+    "dialCode": "+216",
+    "displayLabel": "Tunisia (+216)"
+  },
+  {
+    "country": "Turkmenistan",
+    "iso2": "TM",
+    "dialCode": "+993",
+    "displayLabel": "Turkmenistan (+993)"
+  },
+  {
+    "country": "Turks and Caicos Islands",
+    "iso2": "TC",
+    "dialCode": "+1-649",
+    "displayLabel": "Turks and Caicos Islands (+1-649)"
+  },
+  {
+    "country": "Tuvalu",
+    "iso2": "TV",
+    "dialCode": "+688",
+    "displayLabel": "Tuvalu (+688)"
+  },
+  {
+    "country": "Türkiye",
+    "iso2": "TR",
+    "dialCode": "+90",
+    "displayLabel": "Türkiye (+90)"
+  },
+  {
+    "country": "Uganda",
+    "iso2": "UG",
+    "dialCode": "+256",
+    "displayLabel": "Uganda (+256)"
+  },
+  {
+    "country": "Ukraine",
+    "iso2": "UA",
+    "dialCode": "+380",
+    "displayLabel": "Ukraine (+380)"
+  },
+  {
+    "country": "United Arab Emirates",
+    "iso2": "AE",
+    "dialCode": "+971",
+    "displayLabel": "United Arab Emirates (+971)"
+  },
+  {
+    "country": "United Kingdom",
+    "iso2": "GB",
+    "dialCode": "+44",
+    "displayLabel": "United Kingdom (+44)"
+  },
+  {
+    "country": "United States",
+    "iso2": "US",
+    "dialCode": "+1",
+    "displayLabel": "United States (+1)"
+  },
+  {
+    "country": "United States Minor Outlying Islands",
+    "iso2": "UM",
+    "dialCode": "+1",
+    "displayLabel": "United States Minor Outlying Islands (+1)"
+  },
+  {
+    "country": "Uruguay",
+    "iso2": "UY",
+    "dialCode": "+598",
+    "displayLabel": "Uruguay (+598)"
+  },
+  {
+    "country": "Uzbekistan",
+    "iso2": "UZ",
+    "dialCode": "+998",
+    "displayLabel": "Uzbekistan (+998)"
+  },
+  {
+    "country": "Vanuatu",
+    "iso2": "VU",
+    "dialCode": "+678",
+    "displayLabel": "Vanuatu (+678)"
+  },
+  {
+    "country": "Venezuela, Bolivarian Republic of",
+    "iso2": "VE",
+    "dialCode": "+58",
+    "displayLabel": "Venezuela, Bolivarian Republic of (+58)"
+  },
+  {
+    "country": "Viet Nam",
+    "iso2": "VN",
+    "dialCode": "+84",
+    "displayLabel": "Viet Nam (+84)"
+  },
+  {
+    "country": "Virgin Islands, British",
+    "iso2": "VG",
+    "dialCode": "+1-284",
+    "displayLabel": "Virgin Islands, British (+1-284)"
+  },
+  {
+    "country": "Virgin Islands, U.S.",
+    "iso2": "VI",
+    "dialCode": "+1-340",
+    "displayLabel": "Virgin Islands, U.S. (+1-340)"
+  },
+  {
+    "country": "Wallis and Futuna",
+    "iso2": "WF",
+    "dialCode": "+681",
+    "displayLabel": "Wallis and Futuna (+681)"
+  },
+  {
+    "country": "Western Sahara",
+    "iso2": "EH",
+    "dialCode": "+212",
+    "displayLabel": "Western Sahara (+212)"
+  },
+  {
+    "country": "Yemen",
+    "iso2": "YE",
+    "dialCode": "+967",
+    "displayLabel": "Yemen (+967)"
+  },
+  {
+    "country": "Zambia",
+    "iso2": "ZM",
+    "dialCode": "+260",
+    "displayLabel": "Zambia (+260)"
+  },
+  {
+    "country": "Zimbabwe",
+    "iso2": "ZW",
+    "dialCode": "+263",
+    "displayLabel": "Zimbabwe (+263)"
+  },
+  {
+    "country": "Åland Islands",
+    "iso2": "AX",
+    "dialCode": "+358",
+    "displayLabel": "Åland Islands (+358)"
+  }
+]

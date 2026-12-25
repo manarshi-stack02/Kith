@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private const int MaximumDisplayedMatches = 5;
 
     private readonly SettingsService _settingsService = new();
+    private readonly UpdateService _updateService = new();
     private readonly ExcelService _excelService = new();
     private readonly CsvService _csvService = new();
     private readonly VCardService _vCardService = new();
@@ -57,6 +58,9 @@ public partial class MainWindow : Window
     private bool _hasPendingExternalChange;
     private bool _trayBalloonShown;
     private bool _isExiting;
+    private UpdateInfo? _latestUpdate;
+    private CancellationTokenSource? _updateCancellation;
+    private bool _isUpdateCheckInProgress;
 
     public MainWindow()
     {
@@ -75,6 +79,7 @@ public partial class MainWindow : Window
         SettingsPanelControl.ImportVCardRequested += (_, _) => BtnImportVCard_Click(this, new RoutedEventArgs());
         SettingsPanelControl.ExportVCardRequested += (_, _) => BtnExportVCard_Click(this, new RoutedEventArgs());
         SettingsPanelControl.NormalizePhoneNumbersRequested += (_, _) => RunPhoneNumberNormalisation();
+        SettingsPanelControl.CheckForUpdatesRequested += async (_, _) => await CheckForUpdatesAsync(manual: true);
 
         ((App)Application.Current).ThemeService.ApplyWindowTitleBar(this);
         ThemeComboBox.SelectedValue = _settingsService.Theme.ToString();
@@ -278,7 +283,7 @@ public partial class MainWindow : Window
         BtnRefresh_Click(this, new RoutedEventArgs());
     }
 
-    private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         _currentDbPath = _settingsService.LoadLastDatabasePath();
 
@@ -299,6 +304,13 @@ public partial class MainWindow : Window
                 MessageBoxImage.Warning);
 
             UpdateDbPathLabels();
+        }
+
+        if (_settingsService.AutoCheckForUpdates)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            if (IsLoaded && !_isExiting)
+                await CheckForUpdatesAsync(manual: false);
         }
     }
 
@@ -1530,12 +1542,147 @@ public partial class MainWindow : Window
         return false;
     }
 
+
+    private async Task CheckForUpdatesAsync(bool manual)
+    {
+        if (_isUpdateCheckInProgress || _isExiting) return;
+        _isUpdateCheckInProgress = true;
+        if (manual)
+            SettingsPanelControl.SetUpdateStatus("Checking GitHub Releases...", isChecking: true);
+
+        try
+        {
+            var result = await _updateService.CheckForUpdateAsync(_settingsService.UpdateRepository);
+            if (!IsLoaded || _isExiting) return;
+
+            if (result.IsUpdateAvailable && result.Update is not null &&
+                !string.Equals(result.Update.LatestVersion, _settingsService.SkippedUpdateVersion,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                _latestUpdate = result.Update;
+                UpdateBannerMessage.Text =
+                    $"Kith v{result.Update.LatestVersion} is available (installed: v{result.Update.CurrentVersion}).";
+                UpdateDownloadProgressPanel.Visibility = Visibility.Collapsed;
+                UpdateIdleActionsPanel.Visibility = Visibility.Visible;
+                CancelUpdateButton.Visibility = Visibility.Collapsed;
+                UpdateNowButton.IsEnabled = true;
+                UpdateAvailableBanner.Visibility = Visibility.Visible;
+                SettingsPanelControl.SetUpdateStatus($"Update v{result.Update.LatestVersion} available.");
+            }
+            else
+            {
+                UpdateAvailableBanner.Visibility = Visibility.Collapsed;
+                _latestUpdate = null;
+                SettingsPanelControl.SetUpdateStatus(result.StatusMessage, isError: result.IsError);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            if (manual) SettingsPanelControl.SetUpdateStatus("Update check cancelled.");
+        }
+        catch (Exception ex)
+        {
+            if (manual) SettingsPanelControl.SetUpdateStatus($"Update check failed: {ex.Message}", isError: true);
+        }
+        finally
+        {
+            _isUpdateCheckInProgress = false;
+        }
+    }
+
+    private void ReleaseNotesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrWhiteSpace(_latestUpdate?.ReleaseNotesUrl))
+            OpenExternal(_latestUpdate.ReleaseNotesUrl);
+    }
+
+    private void SkipUpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_latestUpdate is null) return;
+        _settingsService.SkippedUpdateVersion = _latestUpdate.LatestVersion;
+        UpdateAvailableBanner.Visibility = Visibility.Collapsed;
+        SettingsPanelControl.SetUpdateStatus($"Skipped Kith v{_latestUpdate.LatestVersion}.");
+    }
+
+    private void DismissUpdateButton_Click(object sender, RoutedEventArgs e) =>
+        UpdateAvailableBanner.Visibility = Visibility.Collapsed;
+
+    private void CancelUpdateButton_Click(object sender, RoutedEventArgs e) =>
+        _updateCancellation?.Cancel();
+
+    private async void UpdateNowButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_latestUpdate is null) return;
+        var executablePath = Environment.ProcessPath;
+        if (!UpdateService.CanSelfReplaceCurrentExecutable(executablePath))
+        {
+            var answer = MessageBox.Show(
+                this,
+                "Kith cannot replace its executable from this location (for example, when running through dotnet or from a read-only folder). Open the GitHub release page to download the update manually?",
+                "Manual Update Required",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+            if (answer == MessageBoxResult.Yes)
+                OpenExternal(_latestUpdate.ReleaseNotesUrl);
+            return;
+        }
+
+        _updateCancellation?.Dispose();
+        _updateCancellation = new CancellationTokenSource();
+        UpdateIdleActionsPanel.Visibility = Visibility.Collapsed;
+        UpdateDownloadProgressPanel.Visibility = Visibility.Visible;
+        CancelUpdateButton.Visibility = Visibility.Visible;
+        UpdateNowButton.IsEnabled = false;
+        UpdateDownloadProgress.Value = 0;
+        UpdateDownloadProgressText.Text = "Downloading & verifying SHA-256... 0%";
+
+        var progress = new Progress<double>(value =>
+        {
+            UpdateDownloadProgress.Value = value;
+            UpdateDownloadProgressText.Text = $"Downloading & verifying SHA-256... {value:0}%";
+        });
+
+        try
+        {
+            var verifiedPath = await _updateService.DownloadAndVerifyUpdateAsync(
+                _latestUpdate, progress, _updateCancellation.Token);
+            UpdateDownloadProgress.Value = 100;
+            UpdateDownloadProgressText.Text = "SHA-256 verified. Restarting Kith...";
+            UpdateService.CreateAndLaunchSwapScript(
+                executablePath!, verifiedPath, Environment.ProcessId);
+            ExitKith();
+        }
+        catch (OperationCanceledException)
+        {
+            UpdateDownloadProgressPanel.Visibility = Visibility.Collapsed;
+            UpdateIdleActionsPanel.Visibility = Visibility.Visible;
+            CancelUpdateButton.Visibility = Visibility.Collapsed;
+            UpdateNowButton.IsEnabled = true;
+            UpdateBannerMessage.Text = $"Update v{_latestUpdate.LatestVersion} is ready to download.";
+        }
+        catch (Exception ex)
+        {
+            UpdateDownloadProgressPanel.Visibility = Visibility.Collapsed;
+            UpdateIdleActionsPanel.Visibility = Visibility.Visible;
+            CancelUpdateButton.Visibility = Visibility.Collapsed;
+            UpdateNowButton.IsEnabled = true;
+            MessageBox.Show(this, $"Kith could not download or verify the update. Your installed version has not been changed.\n\n{ex.Message}",
+                "Update Failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _updateCancellation?.Dispose();
+            _updateCancellation = null;
+        }
+    }
+
     private void ExitKith()
     {
         if (_isExiting)
             return;
 
         _isExiting = true;
+        _updateCancellation?.Cancel();
         DisposeApplicationServices();
 
         if (_quickSearchWindow is not null)

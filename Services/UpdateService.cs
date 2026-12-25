@@ -148,30 +148,41 @@ public sealed class UpdateService
         if (string.IsNullOrWhiteSpace(checksumsText) || string.IsNullOrWhiteSpace(targetAssetName))
             return null;
 
-        foreach (var rawLine in checksumsText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+        string? pendingPowerShellHash = null;
+        foreach (var rawLine in checksumsText.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries))
         {
             var line = rawLine.Trim();
-            var hashMatch = Regex.Match(line, @"(?i)\b([a-f0-9]{64})\b");
-            if (!hashMatch.Success) continue;
-            var afterHash = line[(hashMatch.Index + hashMatch.Length)..].Trim();
-            var beforeHash = line[..hashMatch.Index].Trim();
-            var path = afterHash.TrimStart('*', ' ', '\t');
-            if (path.Length == 0)
+            var hashMatch = Regex.Match(line, @"(?i)\\b([a-f0-9]{64})\\b");
+            if (hashMatch.Success)
             {
-                var tokens = beforeHash.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-                path = tokens.LastOrDefault() ?? "";
+                var hash = hashMatch.Groups[1].Value.ToLowerInvariant();
+                var afterHash = line[(hashMatch.Index + hashMatch.Length)..].Trim();
+                var path = afterHash.TrimStart('*', ' ', '\\t');
+                if (path.Length > 0)
+                {
+                    path = path.Replace('\\\\', '/').Trim().TrimStart('*');
+                    path = path[(path.LastIndexOf('/') + 1)..];
+                    if (string.Equals(path, targetAssetName, StringComparison.OrdinalIgnoreCase))
+                        return hash;
+                }
+                pendingPowerShellHash = hash;
+                continue;
             }
-            path = path.Replace('\\', '/').Trim().TrimStart('*');
-            path = path[(path.LastIndexOf('/') + 1)..];
-            if (string.Equals(path, targetAssetName, StringComparison.OrdinalIgnoreCase))
-                return hashMatch.Groups[1].Value.ToLowerInvariant();
 
-            // PowerShell table output: Algorithm Hash Path, or labelled fields.
-            var pathMatch = Regex.Match(line, @"(?i)(?:Path\s*:\s*)?(.+?\.(?:exe|zip))\s*$");
-            if (pathMatch.Success && string.Equals(
-                Path.GetFileName(pathMatch.Groups[1].Value.Trim().Trim('"')), targetAssetName,
-                StringComparison.OrdinalIgnoreCase))
-                return hashMatch.Groups[1].Value.ToLowerInvariant();
+            // Also accept Get-FileHash | Format-List output, where Hash and Path
+            // are emitted on separate lines.
+            if (pendingPowerShellHash is not null)
+            {
+                var pathMatch = Regex.Match(line, @"(?i)^Path\\s*:\\s*(.+?)\\s*$");
+                if (pathMatch.Success)
+                {
+                    var path = pathMatch.Groups[1].Value.Trim().Trim('"').Replace('\\\\', '/');
+                    path = path[(path.LastIndexOf('/') + 1)..];
+                    if (string.Equals(path, targetAssetName, StringComparison.OrdinalIgnoreCase))
+                        return pendingPowerShellHash;
+                    pendingPowerShellHash = null;
+                }
+            }
         }
         return null;
     }

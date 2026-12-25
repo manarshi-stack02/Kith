@@ -110,7 +110,10 @@ public sealed class SettingsServiceTests : IDisposable
         var service = CreateService();
 
         Assert.Equal(legacyWorkbook, service.LoadLastDatabasePath());
-        Assert.Contains(legacyWorkbook, File.ReadAllText(_settingsPath));
+        using var migratedSettings = JsonDocument.Parse(File.ReadAllText(_settingsPath));
+        Assert.Equal(
+            legacyWorkbook,
+            migratedSettings.RootElement.GetProperty("LastDatabasePath").GetString());
     }
 
     private SettingsService CreateService()

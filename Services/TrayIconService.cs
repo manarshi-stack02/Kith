@@ -25,8 +25,9 @@ public sealed class TrayIconService : IDisposable
     private const int WmLeftButtonDoubleClick = 0x0203;
     private const int WmRightButtonUp = 0x0205;
     private const int WmContextMenu = 0x007B;
-    private const uint LrDefaultColor = 0x00000000;
-    private const uint IconResourceVersion = 0x00030000;
+    private const uint ImageIcon = 1;
+    private const uint LrLoadFromFile = 0x00000010;
+    private const int TrayIconSize = 32;
 
     private readonly HwndSource _messageWindow;
     private readonly ContextMenu _contextMenu;
@@ -243,6 +244,22 @@ public sealed class TrayIconService : IDisposable
 
     private static (IntPtr Handle, bool Owned) LoadTrayIcon()
     {
+        // The project copies this multi-resolution ICO beside Kith.exe.
+        // LoadImage lets Windows select the best matching 32x32 frame,
+        // including PNG-backed ICO entries, instead of manually extracting
+        // a 256x256 frame and constructing an HICON from raw bytes.
+        var outputIconPath = Path.Combine(
+            AppContext.BaseDirectory,
+            "Assets",
+            "kith.ico");
+
+        var handle = TryLoadIconFile(outputIconPath);
+        if (handle != IntPtr.Zero)
+            return (handle, true);
+
+        // Retain a pack-resource fallback for development or unusual publish
+        // layouts where the copied content file is not present.
+        string? temporaryIconPath = null;
         try
         {
             var resource = Application.GetResourceStream(
@@ -250,83 +267,63 @@ public sealed class TrayIconService : IDisposable
 
             if (resource?.Stream is { } stream)
             {
+                temporaryIconPath = Path.Combine(
+                    Path.GetTempPath(),
+                    $"Kith-Tray-{Guid.NewGuid():N}.ico");
+
                 using (stream)
-                using (var memory = new MemoryStream())
+                using (var file = File.Create(temporaryIconPath))
+                    stream.CopyTo(file);
+
+                handle = TryLoadIconFile(temporaryIconPath);
+                if (handle != IntPtr.Zero)
+                    return (handle, true);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Kith tray ICO resource could not be loaded: {ex}");
+        }
+        finally
+        {
+            if (!string.IsNullOrWhiteSpace(temporaryIconPath))
+            {
+                try
                 {
-                    stream.CopyTo(memory);
-                    var iconFile = memory.ToArray();
-                    var handle = CreateIconHandle(iconFile);
-                    if (handle != IntPtr.Zero)
-                        return (handle, true);
+                    File.Delete(temporaryIconPath);
+                }
+                catch (IOException)
+                {
+                    // The temporary copy is only a fallback source.
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // Do not prevent Kith from starting if cleanup is blocked.
                 }
             }
         }
-        catch
-        {
-            // Use the shared Windows application icon as a fallback.
-        }
 
+        System.Diagnostics.Debug.WriteLine(
+            $"Kith custom tray icon could not be loaded from '{outputIconPath}'. " +
+            $"Win32 error: {Marshal.GetLastWin32Error()}.");
+
+        // Last-resort fallback. The normal path above must use Kith's ICO.
         return (LoadIcon(IntPtr.Zero, new IntPtr(32512)), false);
     }
 
-    private static IntPtr CreateIconHandle(byte[] iconFile)
+    private static IntPtr TryLoadIconFile(string iconPath)
     {
-        if (iconFile.Length < 22 ||
-            BitConverter.ToUInt16(iconFile, 0) != 0 ||
-            BitConverter.ToUInt16(iconFile, 2) != 1)
-        {
-            return IntPtr.Zero;
-        }
-
-        using var directoryPin = new PinnedBytes(iconFile);
-        _ = LookupIconIdFromDirectoryEx(
-            directoryPin.Pointer,
-            fIcon: true,
-            cxDesired: 32,
-            cyDesired: 32,
-            flags: LrDefaultColor);
-
-        var imageCount = BitConverter.ToUInt16(iconFile, 4);
-        var bestOffset = -1;
-        var bestLength = 0;
-        var bestArea = -1;
-
-        for (var index = 0; index < imageCount; index++)
-        {
-            var entry = 6 + index * 16;
-            if (entry + 16 > iconFile.Length)
-                break;
-
-            var width = iconFile[entry] == 0 ? 256 : iconFile[entry];
-            var height = iconFile[entry + 1] == 0 ? 256 : iconFile[entry + 1];
-            var length = checked((int)BitConverter.ToUInt32(iconFile, entry + 8));
-            var offset = checked((int)BitConverter.ToUInt32(iconFile, entry + 12));
-            if (length <= 0 || offset < 0 || offset + length > iconFile.Length)
-                continue;
-
-            var area = width * height;
-            if (area > bestArea)
-            {
-                bestArea = area;
-                bestOffset = offset;
-                bestLength = length;
-            }
-        }
-
-        if (bestOffset < 0)
+        if (!File.Exists(iconPath))
             return IntPtr.Zero;
 
-        var imageBytes = iconFile.AsSpan(bestOffset, bestLength).ToArray();
-        using var imagePin = new PinnedBytes(imageBytes);
-
-        return CreateIconFromResourceEx(
-            imagePin.Pointer,
-            (uint)imageBytes.Length,
-            fIcon: true,
-            dwVer: IconResourceVersion,
-            cxDesired: 0,
-            cyDesired: 0,
-            flags: LrDefaultColor);
+        return LoadImage(
+            IntPtr.Zero,
+            iconPath,
+            ImageIcon,
+            TrayIconSize,
+            TrayIconSize,
+            LrLoadFromFile);
     }
 
     public void Dispose()
@@ -354,25 +351,6 @@ public sealed class TrayIconService : IDisposable
         ExitRequested = null;
         ThemeSelected = null;
         _themeMenuItems.Clear();
-    }
-
-    private sealed class PinnedBytes : IDisposable
-    {
-        private GCHandle _handle;
-
-        public PinnedBytes(byte[] bytes)
-        {
-            _handle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
-            Pointer = _handle.AddrOfPinnedObject();
-        }
-
-        public IntPtr Pointer { get; }
-
-        public void Dispose()
-        {
-            if (_handle.IsAllocated)
-                _handle.Free();
-        }
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -406,26 +384,17 @@ public sealed class TrayIconService : IDisposable
     private static extern uint RegisterWindowMessage(string lpString);
 
     [DllImport("user32.dll", SetLastError = true)]
-    private static extern ushort LookupIconIdFromDirectoryEx(
-        IntPtr presbits,
-        [MarshalAs(UnmanagedType.Bool)] bool fIcon,
-        int cxDesired,
-        int cyDesired,
-        uint flags);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr CreateIconFromResourceEx(
-        IntPtr presbits,
-        uint dwResSize,
-        [MarshalAs(UnmanagedType.Bool)] bool fIcon,
-        uint dwVer,
-        int cxDesired,
-        int cyDesired,
-        uint flags);
-
-    [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool DestroyIcon(IntPtr hIcon);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr LoadImage(
+        IntPtr hInstance,
+        string name,
+        uint type,
+        int cx,
+        int cy,
+        uint fuLoad);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr LoadIcon(IntPtr hInstance, IntPtr lpIconName);

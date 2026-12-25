@@ -1985,14 +1985,11 @@ public partial class MainWindow : Window
         if (current is not System.Windows.Controls.ContextMenu contextMenu)
             return null;
 
-        // PlacementTarget is exposed as UIElement, not FrameworkElement.
-        // Read DataContext only after narrowing to a type that actually owns it.
-        return contextMenu.PlacementTarget switch
-        {
-            FrameworkElement element => element.DataContext as Contact,
-            FrameworkContentElement contentElement => contentElement.DataContext as Contact,
-            _ => null
-        };
+        // PlacementTarget is a UIElement; narrow it to FrameworkElement
+        // before reading its DataContext.
+        return contextMenu.PlacementTarget is FrameworkElement element
+            ? element.DataContext as Contact
+            : null;
     }
 
     private void CopyContactForSharing(Contact contact, ContactShareFormat format)

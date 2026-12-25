@@ -8,7 +8,7 @@
         MinWidth="820"
         MinHeight="520"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource AppBg}">
+        Background="{DynamicResource AppBg}">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -20,8 +20,8 @@
 
         <!-- HEADER AND TOOLBAR -->
         <Border Grid.Row="0"
-                Background="{StaticResource SurfaceBg}"
-                BorderBrush="{StaticResource BorderSubtle}"
+                Background="{DynamicResource SurfaceBg}"
+                BorderBrush="{DynamicResource BorderSubtle}"
                 BorderThickness="0,0,0,1"
                 Padding="18,14">
 
@@ -46,10 +46,10 @@
                         <TextBlock Text="Kith"
                                    FontSize="20"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource TextPrimary}"
+                                   Foreground="{DynamicResource TextPrimary}"
                                    Margin="0,0,12,0"/>
 
-                        <Border Background="#EEF2FF"
+                        <Border Background="{DynamicResource AccentSoftBg}"
                                 CornerRadius="10"
                                 Padding="8,2"
                                 VerticalAlignment="Center"
@@ -59,13 +59,13 @@
                                        Text="0 contacts"
                                        FontSize="12"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource AccentBrush}"/>
+                                       Foreground="{DynamicResource AccentBrush}"/>
                         </Border>
 
                         <TextBlock x:Name="DbFileNameText"
                                    Text="Contacts.xlsx"
                                    FontSize="12"
-                                   Foreground="{StaticResource TextMuted}"
+                                   Foreground="{DynamicResource TextMuted}"
                                    VerticalAlignment="Center"/>
                     </StackPanel>
 
@@ -120,7 +120,7 @@
                                  TextChanged="SearchBox_TextChanged"/>
 
                         <TextBlock Text="Search name, phone, company, email, or notes..."
-                                   Foreground="{StaticResource TextMuted}"
+                                   Foreground="{DynamicResource TextMuted}"
                                    FontSize="13"
                                    IsHitTestVisible="False"
                                    VerticalAlignment="Center"
@@ -148,7 +148,7 @@
                                 Margin="0,0,6,0"
                                 Background="Transparent"
                                 BorderThickness="0"
-                                Foreground="{StaticResource TextMuted}"
+                                Foreground="{DynamicResource TextMuted}"
                                 Cursor="Hand"
                                 ToolTip="Clear search"
                                 Click="BtnClearSearch_Click">
@@ -184,8 +184,8 @@
                 Grid.Row="1"
                 Margin="16,8,16,0"
                 Padding="12,9"
-                Background="#FEF7E6"
-                BorderBrush="#E59F39"
+                Background="{DynamicResource BannerBg}"
+                BorderBrush="{DynamicResource BannerBorder}"
                 BorderThickness="1"
                 CornerRadius="7"
                 Visibility="Collapsed">
@@ -197,7 +197,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0"
                            Text="This Excel workbook was updated outside Kith. Reload to see the latest contacts."
-                           Foreground="#2C211B"
+                           Foreground="{DynamicResource TextPrimary}"
                            FontSize="12.5"
                            VerticalAlignment="Center"
                            TextWrapping="Wrap"/>
@@ -225,8 +225,8 @@
 
             <!-- CONTACT LIST -->
             <Border Grid.Column="0"
-                    Background="{StaticResource SurfaceBg}"
-                    BorderBrush="{StaticResource BorderSubtle}"
+                    Background="{DynamicResource SurfaceBg}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
                     BorderThickness="1"
                     CornerRadius="8"
                     Padding="6">
@@ -261,13 +261,13 @@
                                             <Trigger Property="IsMouseOver" Value="True">
                                                 <Setter TargetName="RowBd"
                                                         Property="Background"
-                                                        Value="#F8FAFC"/>
+                                                        Value="{DynamicResource ControlHoverBg}"/>
                                             </Trigger>
 
                                             <Trigger Property="IsSelected" Value="True">
                                                 <Setter TargetName="RowBd"
                                                         Property="Background"
-                                                        Value="#EEF2FF"/>
+                                                        Value="{DynamicResource AccentSoftBg}"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -289,11 +289,11 @@
                                         Width="36"
                                         Height="36"
                                         CornerRadius="18"
-                                        Background="#E0E7FF"
+                                        Background="{DynamicResource AccentSoftBg}"
                                         Margin="0,0,10,0">
 
                                     <TextBlock Text="{Binding Initials}"
-                                               Foreground="{StaticResource AccentBrush}"
+                                               Foreground="{DynamicResource AccentBrush}"
                                                FontWeight="Bold"
                                                FontSize="13"
                                                HorizontalAlignment="Center"
@@ -306,18 +306,18 @@
                                     <TextBlock Text="{Binding FullName}"
                                                FontWeight="SemiBold"
                                                FontSize="13.5"
-                                               Foreground="{StaticResource TextPrimary}"
+                                               Foreground="{DynamicResource TextPrimary}"
                                                TextTrimming="CharacterEllipsis"/>
 
                                     <TextBlock Text="{Binding PhonePrimary}"
                                                FontSize="12"
-                                               Foreground="{StaticResource TextSecondary}"
+                                               Foreground="{DynamicResource TextSecondary}"
                                                TextTrimming="CharacterEllipsis"
                                                Margin="0,1,0,0"/>
                                 </StackPanel>
 
                                 <Border Grid.Column="2"
-                                        Background="#F1F5F9"
+                                        Background="{DynamicResource PillBg}"
                                         CornerRadius="10"
                                         Padding="7,2"
                                         VerticalAlignment="Center"
@@ -339,7 +339,7 @@
 
                                     <TextBlock Text="{Binding Category}"
                                                FontSize="11"
-                                               Foreground="{StaticResource TextSecondary}"/>
+                                               Foreground="{DynamicResource TextSecondary}"/>
                                 </Border>
                             </Grid>
                         </DataTemplate>
@@ -349,8 +349,8 @@
 
             <!-- CONTACT DETAILS -->
             <Border Grid.Column="2"
-                    Background="{StaticResource SurfaceBg}"
-                    BorderBrush="{StaticResource BorderSubtle}"
+                    Background="{DynamicResource SurfaceBg}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
                     BorderThickness="1"
                     CornerRadius="8"
                     Padding="24">
@@ -364,12 +364,12 @@
                         <TextBlock Text="Select a contact to view details"
                                    FontSize="16"
                                    FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextSecondary}"
+                                   Foreground="{DynamicResource TextSecondary}"
                                    HorizontalAlignment="Center"/>
 
                         <TextBlock Text="Click + Add Contact to add your first entry to the Excel database."
                                    FontSize="13"
-                                   Foreground="{StaticResource TextMuted}"
+                                   Foreground="{DynamicResource TextMuted}"
                                    HorizontalAlignment="Center"
                                    Margin="0,6,0,0"/>
                     </StackPanel>
@@ -391,13 +391,13 @@
                                         Width="60"
                                         Height="60"
                                         CornerRadius="30"
-                                        Background="#E0E7FF"
+                                        Background="{DynamicResource AccentSoftBg}"
                                         Margin="0,0,16,0">
 
                                     <TextBlock x:Name="AvatarText"
                                                FontSize="22"
                                                FontWeight="Bold"
-                                               Foreground="{StaticResource AccentBrush}"
+                                               Foreground="{DynamicResource AccentBrush}"
                                                HorizontalAlignment="Center"
                                                VerticalAlignment="Center"/>
                                 </Border>
@@ -408,14 +408,14 @@
                                     <TextBlock x:Name="DetailNameText"
                                                FontSize="22"
                                                FontWeight="Bold"
-                                               Foreground="{StaticResource TextPrimary}"
+                                               Foreground="{DynamicResource TextPrimary}"
                                                TextWrapping="Wrap"/>
 
                                     <StackPanel Orientation="Horizontal"
                                                 Margin="0,5,0,0">
 
                                         <Border x:Name="DetailCategoryBadge"
-                                                Background="#EEF2FF"
+                                                Background="{DynamicResource AccentSoftBg}"
                                                 CornerRadius="10"
                                                 Padding="9,2"
                                                 Margin="0,0,10,0">
@@ -423,12 +423,12 @@
                                             <TextBlock x:Name="DetailCategoryText"
                                                        FontSize="12"
                                                        FontWeight="SemiBold"
-                                                       Foreground="{StaticResource AccentBrush}"/>
+                                                       Foreground="{DynamicResource AccentBrush}"/>
                                         </Border>
 
                                         <TextBlock x:Name="DetailCompanyText"
                                                    FontSize="13"
-                                                   Foreground="{StaticResource TextSecondary}"
+                                                   Foreground="{DynamicResource TextSecondary}"
                                                    VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </StackPanel>
@@ -448,7 +448,7 @@
                                 </StackPanel>
                             </Grid>
 
-                            <Separator Background="{StaticResource BorderSubtle}"
+                            <Separator Background="{DynamicResource BorderSubtle}"
                                        Margin="0,0,0,18"/>
 
                             <!-- PRIMARY PHONE -->
@@ -466,7 +466,7 @@
 
                                     <TextBlock x:Name="DetailPhonePrimaryText"
                                                FontSize="15"
-                                               Foreground="{StaticResource TextPrimary}"
+                                               Foreground="{DynamicResource TextPrimary}"
                                                VerticalAlignment="Center"/>
 
                                     <StackPanel Grid.Column="1"
@@ -501,7 +501,7 @@
 
                                     <TextBlock x:Name="DetailPhoneSecondaryText"
                                                FontSize="14.5"
-                                               Foreground="{StaticResource TextPrimary}"
+                                               Foreground="{DynamicResource TextPrimary}"
                                                VerticalAlignment="Center"/>
 
                                     <Button Grid.Column="1"
@@ -528,7 +528,7 @@
 
                                     <TextBlock x:Name="DetailEmailText"
                                                FontSize="14.5"
-                                               Foreground="{StaticResource TextPrimary}"
+                                               Foreground="{DynamicResource TextPrimary}"
                                                VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis"/>
 
@@ -560,7 +560,7 @@
 
                                 <TextBlock x:Name="DetailAddressText"
                                            FontSize="14"
-                                           Foreground="{StaticResource TextPrimary}"
+                                           Foreground="{DynamicResource TextPrimary}"
                                            TextWrapping="Wrap"
                                            LineHeight="21"/>
                             </StackPanel>
@@ -572,21 +572,21 @@
                                 <TextBlock Text="NOTES"
                                            Style="{StaticResource FieldLabel}"/>
 
-                                <Border Background="#F8FAFC"
-                                        BorderBrush="{StaticResource BorderSubtle}"
+                                <Border Background="{DynamicResource ControlHoverBg}"
+                                        BorderBrush="{DynamicResource BorderSubtle}"
                                         BorderThickness="1"
                                         CornerRadius="6"
                                         Padding="12,10">
 
                                     <TextBlock x:Name="DetailNotesText"
                                                FontSize="13.5"
-                                               Foreground="{StaticResource TextPrimary}"
+                                               Foreground="{DynamicResource TextPrimary}"
                                                TextWrapping="Wrap"
                                                LineHeight="20"/>
                                 </Border>
                             </StackPanel>
 
-                            <Separator Background="{StaticResource BorderSubtle}"
+                            <Separator Background="{DynamicResource BorderSubtle}"
                                        Margin="0,4,0,10"/>
 
                             <Grid>
@@ -598,12 +598,12 @@
                                 <TextBlock x:Name="DetailUpdatedText"
                                            Grid.Column="0"
                                            FontSize="12"
-                                           Foreground="{StaticResource TextMuted}"/>
+                                           Foreground="{DynamicResource TextMuted}"/>
 
                                 <TextBlock x:Name="DetailIdText"
                                            Grid.Column="1"
                                            FontSize="12"
-                                           Foreground="{StaticResource TextMuted}"/>
+                                           Foreground="{DynamicResource TextMuted}"/>
                             </Grid>
                         </StackPanel>
                     </ScrollViewer>
@@ -613,8 +613,8 @@
 
         <!-- STATUS BAR -->
         <Border Grid.Row="3"
-                Background="{StaticResource SurfaceBg}"
-                BorderBrush="{StaticResource BorderSubtle}"
+                Background="{DynamicResource SurfaceBg}"
+                BorderBrush="{DynamicResource BorderSubtle}"
                 BorderThickness="0,1,0,0"
                 Padding="16,8">
 
@@ -631,22 +631,34 @@
                     <Ellipse x:Name="StatusDot"
                              Width="8"
                              Height="8"
-                             Fill="#16A34A"
+                             Fill="{DynamicResource WhatsAppBrush}"
                              Margin="0,0,8,0"/>
 
                     <TextBlock x:Name="StatusText"
                                Text="Ready"
                                FontSize="12"
-                               Foreground="{StaticResource TextSecondary}"/>
+                               Foreground="{DynamicResource TextSecondary}"/>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1"
                             Orientation="Horizontal"
                             VerticalAlignment="Center">
 
+                    <ComboBox x:Name="ThemeComboBox"
+                              Width="158"
+                              Height="30"
+                              FontSize="11.5"
+                              Margin="0,0,12,0"
+                              SelectedValuePath="Tag"
+                              SelectionChanged="ThemeComboBox_SelectionChanged">
+                        <ComboBoxItem Content="Warm Paper" Tag="WarmPaper"/>
+                        <ComboBoxItem Content="Espresso Dark" Tag="EspressoDark"/>
+                        <ComboBoxItem Content="Obsidian &amp; Copper" Tag="ObsidianCopper"/>
+                    </ComboBox>
+
                     <CheckBox x:Name="CloseToTrayCheckBox"
                               Content="Close to Tray"
-                              Foreground="{StaticResource TextSecondary}"
+                              Foreground="{DynamicResource TextSecondary}"
                               FontSize="11.5"
                               VerticalAlignment="Center"
                               Margin="0,0,14,0"
@@ -655,7 +667,7 @@
 
                     <TextBlock x:Name="DbPathText"
                                FontSize="11.5"
-                               Foreground="{StaticResource TextMuted}"
+                               Foreground="{DynamicResource TextMuted}"
                                VerticalAlignment="Center"
                                Margin="0,0,10,0"/>
 

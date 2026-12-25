@@ -1,4 +1,5 @@
 using Drawing = System.Drawing;
+using Kith.Models;
 using Forms = System.Windows.Forms;
 
 namespace Kith.Services;
@@ -12,12 +13,14 @@ public sealed class TrayIconService : IDisposable
     private readonly Forms.NotifyIcon _notifyIcon;
     private readonly Forms.ContextMenuStrip _contextMenu;
     private readonly Drawing.Font _openItemFont;
+    private readonly Dictionary<AppTheme, Forms.ToolStripMenuItem> _themeMenuItems = new();
     private bool _disposed;
 
     public event EventHandler? QuickSearchRequested;
     public event EventHandler? OpenRequested;
     public event EventHandler? AddContactRequested;
     public event EventHandler? ExitRequested;
+    public event Action<AppTheme>? ThemeSelected;
 
     public TrayIconService()
     {
@@ -41,6 +44,13 @@ public sealed class TrayIconService : IDisposable
 
         _openItemFont = new Drawing.Font(openItem.Font, Drawing.FontStyle.Bold);
         openItem.Font = _openItemFont;
+        SetCurrentTheme(AppTheme.WarmPaper);
+    }
+
+    public void SetCurrentTheme(AppTheme theme)
+    {
+        foreach (var pair in _themeMenuItems)
+            pair.Value.Checked = pair.Key == theme;
     }
 
     public void ShowCloseToTrayBalloon()
@@ -74,10 +84,26 @@ public sealed class TrayIconService : IDisposable
         menu.Items.Add(openItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(addItem);
+
+        var themeMenu = new Forms.ToolStripMenuItem("Theme");
+        AddThemeMenuItem(themeMenu, AppTheme.WarmPaper, "Warm Paper");
+        AddThemeMenuItem(themeMenu, AppTheme.EspressoDark, "Espresso Dark");
+        AddThemeMenuItem(themeMenu, AppTheme.ObsidianCopper, "Obsidian & Copper");
+
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add(themeMenu);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(exitItem);
 
         return menu;
+    }
+
+    private void AddThemeMenuItem(Forms.ToolStripMenuItem parent, AppTheme theme, string label)
+    {
+        var item = new Forms.ToolStripMenuItem(label) { CheckOnClick = true };
+        item.Click += (_, _) => ThemeSelected?.Invoke(theme);
+        _themeMenuItems[theme] = item;
+        parent.DropDownItems.Add(item);
     }
 
     private static Drawing.Icon LoadTrayIcon()
@@ -136,5 +162,7 @@ public sealed class TrayIconService : IDisposable
         OpenRequested = null;
         AddContactRequested = null;
         ExitRequested = null;
+        ThemeSelected = null;
+        _themeMenuItems.Clear();
     }
 }

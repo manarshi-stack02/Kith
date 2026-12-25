@@ -17,15 +17,15 @@
 
     <Border Margin="14"
             Padding="14"
-            Background="#FFFFFF"
-            BorderBrush="#EAE2DA"
+            Background="{DynamicResource SurfaceBg}"
+            BorderBrush="{DynamicResource BorderSubtle}"
             BorderThickness="1"
             CornerRadius="15">
         <Border.Effect>
             <DropShadowEffect BlurRadius="24"
                               ShadowDepth="5"
                               Opacity="0.18"
-                              Color="#2C211B"/>
+                              Color="{DynamicResource TextPrimary}"/>
         </Border.Effect>
 
         <Grid>
@@ -38,8 +38,8 @@
             <!-- SEARCH BAR -->
             <Border Grid.Row="0"
                     Padding="10,8"
-                    Background="#FFF9F5"
-                    BorderBrush="#EAE2DA"
+                    Background="{DynamicResource SubtleSurfaceBg}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
                     BorderThickness="1"
                     CornerRadius="10">
                 <Grid>
@@ -61,8 +61,8 @@
                              Grid.Column="1"
                              BorderThickness="0"
                              Background="Transparent"
-                             Foreground="#2C211B"
-                             CaretBrush="#C5583B"
+                             Foreground="{DynamicResource TextPrimary}"
+                             CaretBrush="{DynamicResource TextPrimary}" SelectionBrush="{DynamicResource AccentBrush}"
                              FontSize="18"
                              VerticalContentAlignment="Center"
                              ToolTip="Search contacts"
@@ -71,15 +71,15 @@
 
                     <Border Grid.Column="2"
                             Padding="8,3"
-                            Background="#F4EEE8"
-                            BorderBrush="#EAE2DA"
+                            Background="{DynamicResource PillBg}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="6"
                             VerticalAlignment="Center">
                         <TextBlock Text="Esc"
                                    FontSize="11"
                                    FontWeight="SemiBold"
-                                   Foreground="#806F62"/>
+                                   Foreground="{DynamicResource TextSecondary}"/>
                     </Border>
                 </Grid>
             </Border>
@@ -115,12 +115,12 @@
                                         <Trigger Property="IsMouseOver" Value="True">
                                             <Setter TargetName="RowBorder"
                                                     Property="Background"
-                                                    Value="#FFF7F2"/>
+                                                    Value="{DynamicResource ControlHoverBg}"/>
                                         </Trigger>
                                         <Trigger Property="IsSelected" Value="True">
                                             <Setter TargetName="RowBorder"
                                                     Property="Background"
-                                                    Value="#FBE7DF"/>
+                                                    Value="{DynamicResource AccentSoftBg}"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -141,11 +141,11 @@
                             <Border Width="38"
                                     Height="38"
                                     CornerRadius="19"
-                                    Background="#F4E5DC"
+                                    Background="{DynamicResource AccentSoftBg}"
                                     VerticalAlignment="Center"
                                     Margin="0,0,11,0">
                                 <TextBlock Text="{Binding Initials}"
-                                           Foreground="#C5583B"
+                                           Foreground="{DynamicResource AccentBrush}"
                                            FontWeight="Bold"
                                            FontSize="13"
                                            HorizontalAlignment="Center"
@@ -155,25 +155,25 @@
                             <StackPanel Grid.Column="1"
                                         VerticalAlignment="Center">
                                 <TextBlock Text="{Binding FullName}"
-                                           Foreground="#2C211B"
+                                           Foreground="{DynamicResource TextPrimary}"
                                            FontWeight="SemiBold"
                                            FontSize="14"
                                            TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding PhonePrimary}"
-                                           Foreground="#806F62"
+                                           Foreground="{DynamicResource TextSecondary}"
                                            FontSize="12"
                                            Margin="0,2,0,0"
                                            TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
 
                             <Border Grid.Column="2"
-                                    Background="#F4EEE8"
+                                    Background="{DynamicResource PillBg}"
                                     CornerRadius="10"
                                     Padding="8,3"
                                     VerticalAlignment="Center"
                                     Margin="8,0,0,0">
                                 <TextBlock Text="{Binding Category}"
-                                           Foreground="#806F62"
+                                           Foreground="{DynamicResource TextSecondary}"
                                            FontSize="11"/>
                             </Border>
                         </Grid>
@@ -184,10 +184,10 @@
             <!-- SHORTCUT HINTS -->
             <Border Grid.Row="2"
                     Padding="8,9,0,0"
-                    BorderBrush="#EEE7E1"
+                    BorderBrush="{DynamicResource BorderSubtle}"
                     BorderThickness="0,1,0,0">
                 <TextBlock Text="Enter: Copy Phone  ·  Ctrl+Enter: WhatsApp  ·  Shift+Enter: Open in Kith  ·  Esc: Close"
-                           Foreground="#806F62"
+                           Foreground="{DynamicResource TextSecondary}"
                            FontSize="10.5"
                            TextAlignment="Center"
                            TextTrimming="CharacterEllipsis"/>

@@ -1,4 +1,5 @@
 using Kith.Models;
+using Kith.Services;
 using System.Windows;
 
 namespace Kith.Views;
@@ -17,6 +18,8 @@ public partial class ContactDialog : Window
     {
         InitializeComponent();
         _existing = existing;
+
+        ((App)Application.Current).ThemeService.ApplyWindowTitleBar(this);
 
         var categories = DefaultCategories
             .Concat(existingCategories)

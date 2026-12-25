@@ -49,9 +49,15 @@ public partial class MainWindow : Window
         _currentDbPath = _settingsService.DefaultDatabasePath;
         InitializeComponent();
 
+        ((App)Application.Current).ThemeService.ApplyWindowTitleBar(this);
+        ThemeComboBox.SelectedValue = _settingsService.Theme.ToString();
+
         ContactsListView.ItemsSource = _filteredContacts;
 
         _trayIconService = new TrayIconService();
+        _trayIconService.SetCurrentTheme(_settingsService.Theme);
+        _trayIconService.ThemeSelected += TrayIconService_ThemeSelected;
+        ((App)Application.Current).ThemeService.ThemeChanged += ThemeService_ThemeChanged;
         _trayIconService.OpenRequested += TrayIconService_OpenRequested;
         _trayIconService.QuickSearchRequested += TrayIconService_QuickSearchRequested;
         _trayIconService.AddContactRequested += TrayIconService_AddContactRequested;
@@ -957,6 +963,57 @@ public partial class MainWindow : Window
                 : "Closing Kith will exit the application.");
     }
 
+    private void ThemeComboBox_SelectionChanged(
+        object sender,
+        SelectionChangedEventArgs e)
+    {
+        if (_isLoadingSettings ||
+            ThemeComboBox.SelectedValue is not string themeName ||
+            !Enum.TryParse<AppTheme>(themeName, ignoreCase: true, out var theme) ||
+            !Enum.IsDefined(theme))
+        {
+            return;
+        }
+
+        ApplySelectedTheme(theme);
+    }
+
+    private void TrayIconService_ThemeSelected(AppTheme theme)
+    {
+        Dispatcher.Invoke(() => ApplySelectedTheme(theme));
+    }
+
+    private void ThemeService_ThemeChanged(AppTheme theme)
+    {
+        _trayIconService?.SetCurrentTheme(theme);
+    }
+
+    private void ApplySelectedTheme(AppTheme theme)
+    {
+        ((App)Application.Current).ThemeService.ApplyTheme(theme);
+        _settingsService.Theme = theme;
+        _trayIconService.SetCurrentTheme(theme);
+
+        if (!string.Equals(
+            ThemeComboBox.SelectedValue?.ToString(),
+            theme.ToString(),
+            StringComparison.Ordinal))
+        {
+            _isLoadingSettings = true;
+            ThemeComboBox.SelectedValue = theme.ToString();
+            _isLoadingSettings = false;
+        }
+
+        var displayName = theme switch
+        {
+            AppTheme.EspressoDark => "Espresso Dark",
+            AppTheme.ObsidianCopper => "Obsidian & Copper",
+            _ => "Warm Paper"
+        };
+
+        SetStatus($"Theme switched to {displayName}.");
+    }
+
     private void WorkbookWatcherService_ExternalChangeDetected(object? sender, EventArgs e)
     {
         if (Dispatcher.HasShutdownStarted)
@@ -1266,9 +1323,8 @@ public partial class MainWindow : Window
     private void SetStatus(string message, bool isError = false)
     {
         StatusText.Text = message;
-
-        StatusDot.Fill = isError
-            ? new SolidColorBrush(Color.FromRgb(220, 38, 38))
-            : new SolidColorBrush(Color.FromRgb(22, 163, 74));
+        StatusDot.SetResourceReference(
+            System.Windows.Shapes.Shape.FillProperty,
+            isError ? "DangerBrush" : "WhatsAppBrush");
     }
 }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Kith.Services;
+using Kith.Models;
 
 namespace Kith.Tests;
 
@@ -44,6 +45,36 @@ public sealed class SettingsServiceTests : IDisposable
         var reloadedService = CreateService();
         Assert.Equal(selectedWorkbook, reloadedService.LoadLastDatabasePath());
         Assert.False(reloadedService.MinimizeToTrayOnClose);
+    }
+
+    [Theory]
+    [InlineData(AppTheme.WarmPaper)]
+    [InlineData(AppTheme.EspressoDark)]
+    [InlineData(AppTheme.ObsidianCopper)]
+    public void Theme_RoundTripsThroughSettingsJson(AppTheme theme)
+    {
+        var service = CreateService();
+        service.Theme = theme;
+        var reloaded = CreateService();
+        Assert.Equal(theme, reloaded.Theme);
+    }
+
+    [Fact]
+    public void Theme_DefaultsToWarmPaper_WhenMissing()
+    {
+        var service = CreateService();
+        Assert.Equal(AppTheme.WarmPaper, service.Theme);
+    }
+
+    [Fact]
+    public void Theme_FallsBackToWarmPaper_WhenStoredValueIsUnknown()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
+        File.WriteAllText(
+            _settingsPath,
+            """{"LastDatabasePath":null,"MinimizeToTrayOnClose":true,"Theme":"NotARealTheme"}""");
+        var service = CreateService();
+        Assert.Equal(AppTheme.WarmPaper, service.Theme);
     }
 
     [Fact]

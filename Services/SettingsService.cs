@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using Kith.Models;
 
 namespace Kith.Services;
 
@@ -21,6 +22,7 @@ public sealed class SettingsService
 
     private string? _lastDatabasePath;
     private bool _minimizeToTrayOnClose = true;
+    private AppTheme _theme = AppTheme.WarmPaper;
 
     public SettingsService()
         : this(
@@ -102,6 +104,20 @@ public sealed class SettingsService
         }
     }
 
+    public AppTheme Theme
+    {
+        get => _theme;
+        set
+        {
+            if (!Enum.IsDefined(value))
+                value = AppTheme.WarmPaper;
+            if (_theme == value)
+                return;
+            _theme = value;
+            SaveSettings();
+        }
+    }
+
     public string LoadLastDatabasePath()
     {
         if (!string.IsNullOrWhiteSpace(_lastDatabasePath))
@@ -146,7 +162,8 @@ public sealed class SettingsService
             var document = new SettingsDocument
             {
                 LastDatabasePath = _lastDatabasePath,
-                MinimizeToTrayOnClose = _minimizeToTrayOnClose
+                MinimizeToTrayOnClose = _minimizeToTrayOnClose,
+                Theme = _theme.ToString()
             };
 
             File.WriteAllText(
@@ -189,6 +206,10 @@ public sealed class SettingsService
                         : document.LastDatabasePath.Trim();
 
                     _minimizeToTrayOnClose = document.MinimizeToTrayOnClose;
+                    _theme = Enum.TryParse<AppTheme>(document.Theme, ignoreCase: true, out var parsedTheme) &&
+                             Enum.IsDefined(parsedTheme)
+                        ? parsedTheme
+                        : AppTheme.WarmPaper;
                     return;
                 }
             }
@@ -199,6 +220,7 @@ public sealed class SettingsService
         }
 
         _minimizeToTrayOnClose = true;
+        _theme = AppTheme.WarmPaper;
 
         foreach (var legacySettingsPath in _legacySettingsFilePaths)
         {
@@ -234,5 +256,7 @@ public sealed class SettingsService
         public string? LastDatabasePath { get; set; }
 
         public bool MinimizeToTrayOnClose { get; set; } = true;
+
+        public string? Theme { get; set; } = nameof(AppTheme.WarmPaper);
     }
 }

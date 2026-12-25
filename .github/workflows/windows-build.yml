@@ -38,7 +38,7 @@ jobs:
       - name: Package complete source and Windows build backup
         shell: pwsh
         run: |
-          $sha = "\${{ github.sha }}"
+          $sha = "${{ github.sha }}"
           $shortSha = $sha.Substring(0, 12)
           $stage = "artifacts/backup/Kith-$shortSha"
           $source = Join-Path $stage "Source"
@@ -55,8 +55,8 @@ jobs:
 
           $manifest = @(
             "Project: KITH - Local Excel Contacts",
-            "Repository: \${{ github.repository }}",
-            "Branch/ref: \${{ github.ref_name }}",
+            "Repository: ${{ github.repository }}",
+            "Branch/ref: ${{ github.ref_name }}",
             "Commit: $sha",
             "Runtime identifier: win-x64",
             "Target framework: net11.0-windows",
@@ -88,7 +88,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/refactor/'))
         uses: actions/upload-artifact@v4
         with:
-          name: Kith-Complete-Backup-\${{ github.sha }}
+          name: Kith-Complete-Backup-${{ github.sha }}
           path: artifacts/Kith-Complete-Backup-*-win-x64.zip
           if-no-files-found: error
           retention-days: 90

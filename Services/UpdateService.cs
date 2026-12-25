@@ -25,7 +25,7 @@ public sealed class UpdateService
 
     public static string GetCurrentAppVersion()
     {
-        var assembly = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
+        var assembly = typeof(UpdateService).Assembly;
         var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         var clean = (informational ?? assembly.GetName().Version?.ToString(3) ?? "1.0.0").Split('+')[0];
         return NormalizeVersion(clean);
@@ -46,7 +46,7 @@ public sealed class UpdateService
     public static bool IsNewerVersion(string currentVersion, string candidateTag)
     {
         try { return CompareVersions(currentVersion, candidateTag) < 0; }
-        catch (FormatException) { return false; }
+        catch (Exception ex) when (ex is FormatException or OverflowException) { return false; }
     }
 
     private static string NormalizeVersion(string value)

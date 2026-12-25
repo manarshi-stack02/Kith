@@ -103,11 +103,46 @@ Kith can import `.vcf` vCard files from common Android, Samsung, Google Contacts
 
 Select a contact and use **QR Card** / **Show QR** to display a camera-scannable contact card. The QR contains a compact vCard payload. You can copy the QR image, save it as PNG, or export the contact as `.vcf`. QR modules remain dark on a white background in every Kith theme for reliable phone scanning.
 
-## Cutting a release
+## Windows installer and releases
 
-Create and push a semantic version tag to publish a Windows single-file release:
+Kith is distributed as a per-user Windows x64 installer built with Inno Setup 6. No installer-related NuGet packages are added to the application.
 
-    git tag v1.0.0
-    git push origin v1.0.0
+### Install Inno Setup
 
-A tag matching `v*.*.*` runs the release workflow. To test packaging without publishing a release, run **Actions → Build Kith Release → Run workflow**; the ZIP, standalone EXE and SHA-256 checksums are uploaded as workflow artifacts.
+Install Inno Setup 6 on the Windows build PC. Its compiler, `ISCC.exe`, must be available on PATH or in the standard Program Files installation directory.
+
+### Build a release locally
+
+From PowerShell at the repository root, run:
+
+```powershell
+.\scripts\Build-Release.ps1 -Version 1.0.0
+```
+
+The script restores the solution, runs all tests, publishes the self-contained single-file app, compiles the installer and generates its SHA-256 checksum. It stops if restore, tests, publish or installer compilation fails.
+
+Release files are generated in `artifacts\`:
+
+- `Kith-v1.0.0-win-x64.exe` — the actual Windows setup installer (not a portable app executable).
+- `SHA256SUMS.txt` — checksum for the installer.
+
+### Publish a release manually
+
+1. Open the repository's GitHub Releases page.
+2. Create a release with tag `v1.0.0`.
+3. Upload `Kith-v1.0.0-win-x64.exe` and `SHA256SUMS.txt` from `artifacts\`.
+4. Publish the release.
+
+Do not upload the raw `artifacts\publish\Kith.exe` as the release EXE. The in-app updater expects the release EXE to be the Inno Setup installer and launches it after SHA-256 verification.
+
+### Installation and upgrade behaviour
+
+- Installs per user under `%LOCALAPPDATA%\Programs\Kith`; administrator privileges are not normally required.
+- Creates a Start Menu shortcut and offers an optional Desktop shortcut.
+- Registers Kith in Windows Apps / Installed Apps for normal uninstall support.
+- Reinstalling a newer version uses the same stable installer AppId and installation directory.
+- The installer only writes application files under the installation directory. Contacts workbooks in Documents or elsewhere and settings under `%LOCALAPPDATA%\Kith\` are not removed by upgrades or uninstall.
+
+### First release compatibility
+
+The previous `Kith-v1.0.0-win-x64.exe` was a portable application executable, not a setup installer. Publish the next version with the installer package so users receive the proper setup experience. Existing portable users can install the new setup version; their workbook and settings locations remain separate from the application folder.

@@ -35,11 +35,54 @@ jobs:
       - name: Publish Windows application
         run: dotnet publish Kith.csproj --configuration Release --runtime win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output artifacts/win-x64
 
-      - name: Upload Windows build
-        if: github.event_name == 'workflow_dispatch'
+      - name: Package complete source and Windows build backup
+        shell: pwsh
+        run: |
+          $sha = "\${{ github.sha }}"
+          $shortSha = $sha.Substring(0, 12)
+          $stage = "artifacts/backup/Kith-$shortSha"
+          $source = Join-Path $stage "Source"
+          $build = Join-Path $stage "Windows-x64"
+          New-Item -ItemType Directory -Force -Path $source, $build | Out-Null
+
+          $sourceArchive = "artifacts/backup/Kith-source-$shortSha.zip"
+          git archive --format=zip --output=$sourceArchive HEAD
+          if ($LASTEXITCODE -ne 0) { throw "Could not create source archive." }
+          Expand-Archive -LiteralPath $sourceArchive -DestinationPath $source -Force
+          Remove-Item -LiteralPath $sourceArchive -Force
+
+          Copy-Item -Path "artifacts/win-x64/*" -Destination $build -Recurse -Force
+
+          $manifest = @(
+            "Project: KITH - Local Excel Contacts",
+            "Repository: \${{ github.repository }}",
+            "Branch/ref: \${{ github.ref_name }}",
+            "Commit: $sha",
+            "Runtime identifier: win-x64",
+            "Target framework: net11.0-windows",
+            "Publish mode: single-file, framework-dependent",
+            "Build workflow: Windows Build and Test",
+            "Source: complete tracked Git source at this commit",
+            "Windows-x64: complete dotnet publish output",
+            "Personal contacts workbooks and local user settings are not included."
+          )
+          Set-Content -LiteralPath (Join-Path $stage "BUILD-INFO.txt") -Value $manifest -Encoding UTF8
+
+          $hashLines = Get-ChildItem -LiteralPath $build -File -Recurse | ForEach-Object {
+            $relative = $_.FullName.Substring($stage.Length + 1).Replace('\', '/')
+            "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $relative"
+          }
+          Set-Content -LiteralPath (Join-Path $stage "SHA256SUMS.txt") -Value $hashLines -Encoding UTF8
+
+          $archive = "artifacts/Kith-Complete-Backup-$shortSha-win-x64.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $archive -CompressionLevel Optimal -Force
+          if (-not (Test-Path $archive)) { throw "Complete backup ZIP was not created." }
+
+      - name: Upload complete KITH backup
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/refactor/'))
         uses: actions/upload-artifact@v4
         with:
-          name: Kith-win-x64
-          path: artifacts/win-x64/
+          name: Kith-Complete-Backup-\${{ github.sha }}
+          path: artifacts/Kith-Complete-Backup-*-win-x64.zip
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 90

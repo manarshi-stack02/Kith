@@ -25,9 +25,9 @@ public sealed record ContactImportSummary(
     int PossibleDuplicateCount);
 
 /// <summary>
-/// An immutable-by-convention preview of a CSV import. Contacts are copied
-/// from CsvImportResult so ID assignment and merge preparation do not mutate
-/// the parser's result or the current in-memory database.
+/// An immutable-by-convention preview of a contact import. Parsed contacts
+/// are copied so ID assignment and merge preparation do not mutate parser
+/// results or the current in-memory database.
 /// </summary>
 public sealed class ContactImportPlan
 {
@@ -104,7 +104,7 @@ public sealed class ContactImportPlan
 }
 
 /// <summary>
-/// Prepares contact mutations and CSV merge plans without performing UI,
+/// Prepares contact mutations and import merge plans without performing UI,
 /// file-dialog, clipboard, process, or persistence operations. Callers only
 /// replace their current list after the prepared list has been saved.
 /// </summary>
@@ -194,25 +194,54 @@ public sealed class ContactStoreService
         IEnumerable<Contact> existingContacts,
         CsvImportResult importResult)
     {
-        ArgumentNullException.ThrowIfNull(existingContacts);
         ArgumentNullException.ThrowIfNull(importResult);
+        return PrepareImport(
+            existingContacts,
+            importResult.Contacts,
+            importResult.SkippedInvalidRows,
+            importResult.SkippedBlankRows);
+    }
+
+    public ContactImportPlan PrepareVCardImport(
+        IEnumerable<Contact> existingContacts,
+        VCardImportResult importResult)
+    {
+        ArgumentNullException.ThrowIfNull(importResult);
+        return PrepareImport(
+            existingContacts,
+            importResult.Contacts,
+            invalidRowCount: 0,
+            blankRowCount: importResult.SkippedCount);
+    }
+
+    /// <summary>
+    /// Runs contacts from any import format through the same ID assignment,
+    /// duplicate detection, review and merge pipeline.
+    /// </summary>
+    public ContactImportPlan PrepareImport(
+        IEnumerable<Contact> existingContacts,
+        IEnumerable<Contact> importedContacts,
+        int invalidRowCount = 0,
+        int blankRowCount = 0)
+    {
+        ArgumentNullException.ThrowIfNull(existingContacts);
+        ArgumentNullException.ThrowIfNull(importedContacts);
 
         var existing = existingContacts
             .Select(contact => contact.Clone())
             .ToList();
 
-        var importedContacts = importResult.Contacts
+        var imported = importedContacts
             .Select(contact => contact.Clone())
             .ToList();
 
-        // Preserve current CSV import behaviour: retain unique imported IDs;
-        // generate an ID where one is empty or already used by existing/earlier
-        // imported contacts.
+        // Retain unique imported IDs; generate an ID where one is empty or
+        // already used by an existing/earlier imported contact.
         var usedIds = new HashSet<string>(
             existing.Select(contact => contact.Id),
             StringComparer.OrdinalIgnoreCase);
 
-        foreach (var contact in importedContacts)
+        foreach (var contact in imported)
         {
             var importedId = contact.Id.Trim();
 
@@ -227,13 +256,12 @@ public sealed class ContactStoreService
             }
         }
 
-        // Check against the database and earlier non-duplicate CSV rows.
-        // A row identified as a duplicate is not added to the comparison set,
-        // matching the previous MainWindow implementation.
+        // A possible duplicate is compared against the existing workbook and
+        // earlier imported contacts that were not themselves duplicates.
         var comparisonContacts = existing.ToList();
         var duplicateDetails = new List<ContactImportDuplicate>();
 
-        foreach (var contact in importedContacts)
+        foreach (var contact in imported)
         {
             var matches = _duplicateService.FindPotentialDuplicates(
                 contact,
@@ -251,10 +279,10 @@ public sealed class ContactStoreService
         }
 
         return new ContactImportPlan(
-            importedContacts,
+            imported,
             duplicateDetails,
-            importResult.SkippedInvalidRows,
-            importResult.SkippedBlankRows);
+            Math.Max(0, invalidRowCount),
+            Math.Max(0, blankRowCount));
     }
 
     private static List<Contact> CloneContacts(

@@ -184,6 +184,32 @@ public sealed class ContactStoreServiceTests
         Assert.All(imported, contact => Assert.Equal(string.Empty, contact.Id));
     }
 
+
+    [Fact]
+    public void PrepareVCardImport_UsesTheSameDuplicatePolicyAndMergePipeline()
+    {
+        var existing = new Contact
+        {
+            Id = "existing-1",
+            FullName = "Stored Person",
+            PhonePrimary = "9830012345"
+        };
+
+        var parsed = new VCardService().Parse(
+            "BEGIN:VCARD\nFN:Stored Person\nTEL;TYPE=CELL:+919830012345\nEND:VCARD\n" +
+            "BEGIN:VCARD\nFN:Fresh Person\nTEL;TYPE=CELL:7000012345\nEND:VCARD");
+
+        var plan = _service.PrepareVCardImport([existing], parsed);
+
+        Assert.Equal(2, plan.ValidContacts.Count);
+        Assert.Single(plan.PossibleDuplicates);
+        Assert.Equal(1, plan.GetSummary(DuplicateImportPolicy.SkipPossibleDuplicates).ImportedCount);
+        Assert.Equal(2, plan.GetSummary(DuplicateImportPolicy.IncludeAll).ImportedCount);
+        Assert.Equal(2, plan.MergeWith(
+            [existing],
+            DuplicateImportPolicy.SkipPossibleDuplicates).Count);
+    }
+
     private static void SimulateSaveFailure(ContactMutationResult mutation)
     {
         _ = mutation;

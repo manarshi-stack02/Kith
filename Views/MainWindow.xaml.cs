@@ -14,6 +14,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace Kith.Views;
 
@@ -25,6 +26,8 @@ public partial class MainWindow : Window
     private readonly SettingsService _settingsService = new();
     private readonly ExcelService _excelService = new();
     private readonly CsvService _csvService = new();
+    private readonly VCardService _vCardService = new();
+    private readonly QrCodeService _qrCodeService = new();
     private readonly DuplicateService _duplicateService = new();
     private readonly ContactFilterService _contactFilterService = new();
     private readonly ContactStoreService _contactStoreService;
@@ -192,6 +195,7 @@ public partial class MainWindow : Window
     {
         if (contact is null)
         {
+            DetailQrImage.Source = null;
             EmptyStatePanel.Visibility = Visibility.Visible;
             DetailPanel.Visibility = Visibility.Collapsed;
             return;
@@ -244,6 +248,7 @@ public partial class MainWindow : Window
             $"Last updated: {contact.LastUpdatedDisplay}";
 
         DetailIdText.Text = $"ID: {contact.Id}";
+        DetailQrImage.Source = CreateQrPreviewImage(contact);
     }
 
     private static void SetSectionVisibility(
@@ -600,8 +605,24 @@ public partial class MainWindow : Window
     }
 
     // ============================================================
-    // CSV IMPORT AND EXPORT
+    // CSV / VCARD IMPORT AND EXPORT
     // ============================================================
+
+    private void BtnImportMenu_Click(object sender, RoutedEventArgs e) =>
+        OpenToolbarMenu(sender);
+
+    private void BtnExportMenu_Click(object sender, RoutedEventArgs e) =>
+        OpenToolbarMenu(sender);
+
+    private static void OpenToolbarMenu(object sender)
+    {
+        if (sender is not Button button || button.ContextMenu is not { } menu)
+            return;
+
+        menu.PlacementTarget = button;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
 
     private void BtnExportCsv_Click(object sender, RoutedEventArgs e)
     {
@@ -620,10 +641,7 @@ public partial class MainWindow : Window
         try
         {
             _csvService.ExportContacts(dialog.FileName, _allContacts);
-
-            SetStatus(
-                $"Exported {_allContacts.Count} contact(s) to {Path.GetFileName(dialog.FileName)}.");
-
+            SetStatus($"Exported {_allContacts.Count} contact(s) to {Path.GetFileName(dialog.FileName)}.");
             MessageBox.Show(
                 this,
                 $"{_allContacts.Count} contact(s) exported successfully.\n\n{dialog.FileName}",
@@ -634,13 +652,41 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"CSV export failed: {ex.Message}", true);
+            MessageBox.Show(this, ex.Message, "CSV Export Failed",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
 
+    private void BtnExportVCard_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Export All Contacts to vCard",
+            Filter = "vCard File (*.vcf)|*.vcf",
+            DefaultExt = ".vcf",
+            AddExtension = true,
+            FileName = Path.GetFileNameWithoutExtension(_currentDbPath) + ".vcf"
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            _vCardService.ExportToFile(dialog.FileName, _allContacts);
+            SetStatus($"Exported {_allContacts.Count} contact(s) to {Path.GetFileName(dialog.FileName)}.");
             MessageBox.Show(
                 this,
-                ex.Message,
-                "CSV Export Failed",
+                $"{_allContacts.Count} contact(s) exported successfully.\n\n{dialog.FileName}",
+                "vCard Export Complete",
                 MessageBoxButton.OK,
-                MessageBoxImage.Error);
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"vCard export failed: {ex.Message}", true);
+            MessageBox.Show(this, ex.Message, "vCard Export Failed",
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -661,192 +707,188 @@ public partial class MainWindow : Window
 
         try
         {
-            // Read and parse the CSV without modifying the current database.
             var importResult = _csvService.ReadContacts(dialog.FileName);
-            var importPlan = _contactStoreService.PrepareCsvImport(
-                _allContacts,
-                importResult);
-
-            if (importPlan.ValidContacts.Count == 0)
+            var plan = _contactStoreService.PrepareCsvImport(_allContacts, importResult);
+            var details = new List<string>
             {
-                MessageBox.Show(
-                    this,
-                    "No valid contacts were found in the selected CSV file.",
-                    "CSV Import",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-
-                return;
-            }
-
-            // Prepare the import preview. Merge planning and duplicate policy
-            // decisions are handled by ContactStoreService.
-            var preview = new StringBuilder();
-
-            preview.AppendLine("CSV IMPORT PREVIEW");
-            preview.AppendLine("--------------------------------");
-            preview.AppendLine($"File: {Path.GetFileName(dialog.FileName)}");
-            preview.AppendLine();
-
-            preview.AppendLine($"CSV data rows: {importResult.DataRows}");
-            preview.AppendLine($"Valid contacts: {importPlan.ValidContacts.Count}");
-            preview.AppendLine($"Blank rows skipped: {importPlan.SkippedBlankRows}");
-            preview.AppendLine($"Invalid rows skipped: {importPlan.SkippedInvalidRows}");
-            preview.AppendLine($"Possible duplicates: {importPlan.PossibleDuplicates.Count}");
-
-            preview.AppendLine();
-            preview.AppendLine("Automatically mapped columns:");
-
-            preview.AppendLine(
-                importResult.MappedColumns.Count == 0
+                $"CSV data rows: {importResult.DataRows}",
+                "Automatically mapped columns: " +
+                (importResult.MappedColumns.Count == 0
                     ? "None"
-                    : string.Join(", ", importResult.MappedColumns));
+                    : string.Join(", ", importResult.MappedColumns))
+            };
 
             if (importResult.UnrecognizedHeaders.Count > 0)
-            {
-                preview.AppendLine();
-                preview.AppendLine("Unrecognized columns (will be ignored):");
-
-                preview.AppendLine(
+                details.Add("Unrecognized columns (ignored): " +
                     string.Join(", ", importResult.UnrecognizedHeaders));
-            }
 
-            preview.AppendLine();
-            preview.AppendLine("CONTACT PREVIEW");
-            preview.AppendLine("--------------------------------");
-
-            foreach (var contact in importPlan.ValidContacts.Take(5))
-            {
-                preview.AppendLine($"Name: {contact.FullName}");
-
-                if (!string.IsNullOrWhiteSpace(contact.PhonePrimary))
-                    preview.AppendLine($"Phone: {contact.PhonePrimary}");
-
-                if (!string.IsNullOrWhiteSpace(contact.Email))
-                    preview.AppendLine($"Email: {contact.Email}");
-
-                preview.AppendLine();
-            }
-
-            if (importPlan.ValidContacts.Count > 5)
-            {
-                preview.AppendLine(
-                    $"...and {importPlan.ValidContacts.Count - 5} more contact(s).");
-            }
-
-            if (importPlan.PossibleDuplicates.Count > 0)
-            {
-                preview.AppendLine();
-                preview.AppendLine("POSSIBLE DUPLICATES");
-                preview.AppendLine("--------------------------------");
-
-                foreach (var item in importPlan.PossibleDuplicates.Take(5))
-                {
-                    preview.AppendLine(
-                        $"{item.ImportedContact.FullName} may match:");
-
-                    foreach (var match in item.Matches.Take(3))
-                    {
-                        preview.AppendLine(
-                            $"  • {match.ExistingContact.FullName} " +
-                            $"({string.Join(", ", match.Reasons)})");
-                    }
-
-                    preview.AppendLine();
-                }
-
-                if (importPlan.PossibleDuplicates.Count > 5)
-                {
-                    preview.AppendLine(
-                        $"...and {importPlan.PossibleDuplicates.Count - 5} more contact(s) with possible matches.");
-                }
-
-                preview.AppendLine();
-                preview.AppendLine("Choose an import action:");
-                preview.AppendLine("YES = Import contacts without detected duplicates.");
-                preview.AppendLine("NO = Import all valid contacts, including possible duplicates.");
-                preview.AppendLine("CANCEL = Cancel the import.");
-            }
-            else
-            {
-                preview.AppendLine();
-                preview.AppendLine("No possible duplicates were detected.");
-                preview.AppendLine();
-                preview.AppendLine("YES = Import all valid contacts.");
-                preview.AppendLine("NO or CANCEL = Cancel the import.");
-            }
-
-            var confirmation = MessageBox.Show(
-                this,
-                preview.ToString(),
-                "CSV Import Preview",
-                MessageBoxButton.YesNoCancel,
-                importPlan.PossibleDuplicates.Count > 0
-                    ? MessageBoxImage.Warning
-                    : MessageBoxImage.Information,
-                MessageBoxResult.Cancel);
-
-            if (confirmation == MessageBoxResult.Cancel ||
-                confirmation == MessageBoxResult.None)
-            {
-                SetStatus("CSV import cancelled.");
-                return;
-            }
-
-            if (importPlan.PossibleDuplicates.Count == 0 &&
-                confirmation != MessageBoxResult.Yes)
-            {
-                SetStatus("CSV import cancelled.");
-                return;
-            }
-
-            // YES: Skip possible duplicates.
-            // NO: Import all valid contacts.
-            var duplicatePolicy = confirmation == MessageBoxResult.Yes
-                ? DuplicateImportPolicy.SkipPossibleDuplicates
-                : DuplicateImportPolicy.IncludeAll;
-
-            var summary = importPlan.GetSummary(duplicatePolicy);
-
-            if (summary.ImportedCount == 0)
-            {
-                MessageBox.Show(
-                    this,
-                    "All valid contacts were identified as possible duplicates. " +
-                    "Nothing was imported.",
-                    "CSV Import",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-
-                SetStatus("No contacts imported.");
-                return;
-            }
-
-            // Prepare a new list. The current list is only replaced by
-            // SaveWorkingCopy after ExcelService.SaveAll succeeds.
-            var workingCopy = importPlan
-                .MergeWith(_allContacts, duplicatePolicy)
-                .ToList();
-
-            SaveWorkingCopy(
-                workingCopy,
-                null,
-                $"Imported {summary.ImportedCount} contact(s). " +
-                $"Skipped {summary.SkippedDuplicateCount} possible duplicate(s), " +
-                $"{summary.InvalidRowCount} invalid row(s), " +
-                $"and {summary.BlankRowCount} blank row(s).");
+            ReviewAndApplyImport(plan, "CSV", dialog.FileName, details);
         }
         catch (Exception ex)
         {
             SetStatus($"CSV import failed: {ex.Message}", true);
+            MessageBox.Show(this, ex.Message, "CSV Import Failed",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
 
+    private void BtnImportVCard_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ConfirmPendingExternalChange())
+            return;
+
+        var dialog = new OpenFileDialog
+        {
+            Title = "Import Contacts from vCard",
+            Filter = "vCard File (*.vcf)|*.vcf",
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            var importResult = _vCardService.ImportFromFile(dialog.FileName);
+            var plan = _contactStoreService.PrepareVCardImport(_allContacts, importResult);
+            var details = new List<string>
+            {
+                $"Empty cards skipped: {importResult.SkippedCount}"
+            };
+            details.AddRange(importResult.Warnings);
+
+            ReviewAndApplyImport(plan, "vCard", dialog.FileName, details);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"vCard import failed: {ex.Message}", true);
+            MessageBox.Show(this, ex.Message, "vCard Import Failed",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ReviewAndApplyImport(
+        ContactImportPlan plan,
+        string sourceLabel,
+        string filePath,
+        IReadOnlyList<string> details)
+    {
+        if (plan.ValidContacts.Count == 0)
+        {
+            var message = details.Count == 0
+                ? "No valid contacts were found in the selected file."
+                : "No valid contacts were found in the selected file.\n\n" +
+                  string.Join("\n", details);
+
+            MessageBox.Show(this, message, $"{sourceLabel} Import",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            SetStatus($"No contacts imported from {sourceLabel}.");
+            return;
+        }
+
+        var review = new ContactImportReviewDialog(
+            plan,
+            sourceLabel,
+            filePath,
+            details)
+        {
+            Owner = this
+        };
+
+        if (review.ShowDialog() != true ||
+            review.SelectedPolicy is not DuplicateImportPolicy policy)
+        {
+            SetStatus($"{sourceLabel} import cancelled.");
+            return;
+        }
+
+        var summary = plan.GetSummary(policy);
+        if (summary.ImportedCount == 0)
+        {
             MessageBox.Show(
                 this,
-                ex.Message,
-                "CSV Import Failed",
+                "All valid contacts were identified as possible duplicates. Nothing was imported.",
+                $"{sourceLabel} Import",
                 MessageBoxButton.OK,
-                MessageBoxImage.Error);
+                MessageBoxImage.Information);
+            SetStatus("No contacts imported.");
+            return;
         }
+
+        var workingCopy = plan.MergeWith(_allContacts, policy).ToList();
+        SaveWorkingCopy(
+            workingCopy,
+            null,
+            $"Imported {summary.ImportedCount} contact(s). " +
+            $"Skipped {summary.SkippedDuplicateCount} possible duplicate(s), " +
+            $"{summary.InvalidRowCount} invalid row(s), and " +
+            $"{summary.BlankRowCount} blank/empty entry(ies).");
+    }
+
+    private void BtnQrPreview_Click(object sender, RoutedEventArgs e) =>
+        ShowQrDialogForSelectedContact();
+
+    private void BtnShowQr_Click(object sender, RoutedEventArgs e) =>
+        ShowQrDialogForSelectedContact();
+
+    private void ShowQrDialogForSelectedContact()
+    {
+        if (ContactsListView.SelectedItem is not Contact contact)
+            return;
+
+        var dialog = new QrCodeDialog(contact) { Owner = this };
+        dialog.ShowDialog();
+    }
+
+    private void BtnExportSelectedVCard_Click(object sender, RoutedEventArgs e)
+    {
+        if (ContactsListView.SelectedItem is not Contact contact)
+            return;
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "Export Contact vCard",
+            Filter = "vCard File (*.vcf)|*.vcf",
+            DefaultExt = ".vcf",
+            AddExtension = true,
+            FileName = $"{SanitizeFileName(contact.FullName)}.vcf"
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            _vCardService.ExportToFile(dialog.FileName, [contact]);
+            SetStatus($"Exported {contact.FullName} to {Path.GetFileName(dialog.FileName)}.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"vCard export failed: {ex.Message}", true);
+            MessageBox.Show(this, ex.Message, "vCard Export Failed",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private BitmapSource CreateQrPreviewImage(Contact contact)
+    {
+        var png = _qrCodeService.GenerateContactQrPng(contact, pixelsPerModule: 4);
+        using var stream = new MemoryStream(png);
+        var bitmap = new BitmapImage();
+        bitmap.BeginInit();
+        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.StreamSource = stream;
+        bitmap.EndInit();
+        bitmap.Freeze();
+        return bitmap;
+    }
+
+    private static string SanitizeFileName(string? value)
+    {
+        var name = string.IsNullOrWhiteSpace(value) ? "Contact" : value.Trim();
+        foreach (var invalid in Path.GetInvalidFileNameChars())
+            name = name.Replace(invalid, '_');
+        return string.IsNullOrWhiteSpace(name) ? "Contact" : name;
     }
 
     // ============================================================

@@ -87,17 +87,43 @@
                                 Margin="0,0,6,0"
                                 Click="BtnRefresh_Click"/>
 
-                        <Button Content="Import CSV"
+                        <Button Content="Import ▾"
                                 Style="{StaticResource SecondaryButton}"
                                 Margin="0,0,6,0"
-                                Click="BtnImportCsv_Click"
-                                ToolTip="Import contacts from a CSV file"/>
+                                Click="BtnImportMenu_Click"
+                                ToolTip="Import contacts from CSV or vCard">
+                            <Button.ContextMenu>
+                                <ContextMenu Background="{DynamicResource SurfaceBg}"
+                                             Foreground="{DynamicResource TextPrimary}"
+                                             BorderBrush="{DynamicResource BorderStrong}">
+                                    <MenuItem Header="Import .csv"
+                                              Foreground="{DynamicResource TextPrimary}"
+                                              Click="BtnImportCsv_Click"/>
+                                    <MenuItem Header="Import .vcf"
+                                              Foreground="{DynamicResource TextPrimary}"
+                                              Click="BtnImportVCard_Click"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
 
-                        <Button Content="Export CSV"
+                        <Button Content="Export ▾"
                                 Style="{StaticResource SecondaryButton}"
                                 Margin="0,0,6,0"
-                                Click="BtnExportCsv_Click"
-                                ToolTip="Export all contacts to CSV"/>
+                                Click="BtnExportMenu_Click"
+                                ToolTip="Export all contacts to CSV or vCard">
+                            <Button.ContextMenu>
+                                <ContextMenu Background="{DynamicResource SurfaceBg}"
+                                             Foreground="{DynamicResource TextPrimary}"
+                                             BorderBrush="{DynamicResource BorderStrong}">
+                                    <MenuItem Header="Export .csv"
+                                              Foreground="{DynamicResource TextPrimary}"
+                                              Click="BtnExportCsv_Click"/>
+                                    <MenuItem Header="Export .vcf"
+                                              Foreground="{DynamicResource TextPrimary}"
+                                              Click="BtnExportVCard_Click"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
 
                         <Button Content="+ Add Contact"
                                 Style="{StaticResource PrimaryButton}"
@@ -450,6 +476,66 @@
 
                             <Separator Background="{DynamicResource BorderSubtle}"
                                        Margin="0,0,0,18"/>
+
+                            <!-- QR CONTACT CARD -->
+                            <Border Background="{DynamicResource SubtleSurfaceBg}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="10"
+                                    Margin="0,0,0,16">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Button Grid.Column="0"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Padding="0"
+                                            Margin="0,0,12,0"
+                                            Click="BtnQrPreview_Click"
+                                            ToolTip="Open QR contact card">
+                                        <Border Background="#FFFFFF"
+                                                BorderBrush="{DynamicResource BorderSubtle}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="5">
+                                            <Image x:Name="DetailQrImage"
+                                                   Width="78"
+                                                   Height="78"
+                                                   Stretch="Uniform"
+                                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        </Border>
+                                    </Button>
+
+                                    <StackPanel Grid.Column="1"
+                                                VerticalAlignment="Center">
+                                        <TextBlock Text="QR CONTACT CARD"
+                                                   FontSize="11"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource TextSecondary}"/>
+                                        <TextBlock Text="Scan to save this contact"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextMuted}"
+                                                   Margin="0,4,0,8"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="Show QR"
+                                                    Style="{StaticResource PrimaryButton}"
+                                                    Padding="10,5"
+                                                    FontSize="12"
+                                                    Margin="0,0,6,0"
+                                                    Click="BtnShowQr_Click"/>
+                                            <Button Content="Export .vcf"
+                                                    Style="{StaticResource SecondaryButton}"
+                                                    Padding="10,5"
+                                                    FontSize="12"
+                                                    Click="BtnExportSelectedVCard_Click"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
 
                             <!-- PRIMARY PHONE -->
                             <StackPanel x:Name="DetailPhonePrimaryPanel"

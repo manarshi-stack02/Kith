@@ -109,7 +109,7 @@ Kith is distributed as a per-user Windows x64 installer built with Inno Setup 6.
 
 ### Install Inno Setup
 
-Install Inno Setup 6 on the Windows build PC. Its compiler, `ISCC.exe`, must be available on PATH or in the standard Program Files installation directory.
+Install Inno Setup 7 (recommended) or Inno Setup 6 on the Windows build PC. The local build script detects either version in the standard Program Files installation directory, or uses `ISCC.exe` from PATH.
 
 ### Build a release locally
 

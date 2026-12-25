@@ -14,13 +14,16 @@ if ($compiler) {
     $compilerPath = $compiler.Source
 }
 else {
+    # Prefer the newest installed compiler, while remaining compatible with v6.
     $commonPaths = @(
+        "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+        "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
         "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
         "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
     )
     $compilerPath = $commonPaths | Where-Object { Test-Path $_ } | Select-Object -First 1
     if (-not $compilerPath) {
-        throw "Inno Setup 6 was not found. Install Inno Setup 6, then rerun this script."
+        throw "Inno Setup 7 or 6 was not found. Install Inno Setup, or add ISCC.exe to PATH."
     }
 }
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Reflection;
@@ -101,8 +102,9 @@ public sealed class UpdateService
             {
                 var all = assets.EnumerateArray().ToList();
                 var exe = all.FirstOrDefault(a => GetAssetName(a).StartsWith("Kith-v", StringComparison.OrdinalIgnoreCase) &&
-                    GetAssetName(a).EndsWith("-win-x64.exe", StringComparison.OrdinalIgnoreCase))
-                    ?? all.FirstOrDefault(a => GetAssetName(a).EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
+                    GetAssetName(a).EndsWith("-win-x64.exe", StringComparison.OrdinalIgnoreCase));
+                if (exe.ValueKind == JsonValueKind.Undefined)
+                    exe = all.FirstOrDefault(a => GetAssetName(a).EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
                 var sums = all.FirstOrDefault(a => string.Equals(GetAssetName(a), "SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase));
                 if (exe.ValueKind != JsonValueKind.Undefined)
                 {

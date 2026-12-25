@@ -696,46 +696,6 @@ public sealed class VCardService
             lines.Add($"TEL;TYPE={type}:{EscapeText(value)}");
     }
 
-    private static void ShrinkFieldToBudget(
-        Contact contact,
-        Func<Contact, string> getter,
-        Action<Contact, string> setter)
-    {
-        var value = getter(contact);
-        if (string.IsNullOrEmpty(value))
-            return;
-
-        var runes = value.EnumerateRunes().Select(rune => rune.ToString()).ToArray();
-        var low = 1;
-        var high = runes.Length;
-        var best = 0;
-
-        while (low <= high)
-        {
-            var middle = low + ((high - low) / 2);
-            setter(contact, string.Concat(runes.Take(middle)));
-
-            if (Encoding.UTF8.GetByteCount(SerializeForBudget(contact)) <= QrPayloadBudgetBytes)
-            {
-                best = middle;
-                low = middle + 1;
-            }
-            else
-            {
-                high = middle - 1;
-            }
-        }
-
-        setter(contact, best == 0 ? string.Empty : string.Concat(runes.Take(best)));
-    }
-
-    private static string SerializeForBudget(Contact contact)
-    {
-        // Keep the budget check static and independent of QR rendering.
-        var service = new VCardService();
-        return service.SerializeContact(contact);
-    }
-
     private sealed record VCardProperty(
         string Name,
         Dictionary<string, string> Parameters,

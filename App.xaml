@@ -498,18 +498,6 @@
           </Trigger>
         </Style.Triggers>
       </Style>
-
-      <Style TargetType="{x:Type Separator}">
-        <Setter Property="Background" Value="{DynamicResource BorderSubtle}"/>
-        <Setter Property="Height" Value="1"/>
-        <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="{x:Type Separator}">
-              <Border Background="{DynamicResource BorderSubtle}" Height="1"/>
-            </ControlTemplate>
-          </Setter.Value>
-        </Setter>
-      </Style>
     </ResourceDictionary>
   </Application.Resources>
 </Application>

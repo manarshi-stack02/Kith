@@ -1,3 +1,4 @@
+using System.IO;
 using System.Globalization;
 using System.Text;
 using Kith.Models;
@@ -458,6 +459,7 @@ public sealed class VCardService
     private static string DecodeQuotedPrintable(string value, string? charset)
     {
         using var bytes = new MemoryStream();
+        Span<byte> buffer = stackalloc byte[4];
 
         for (var index = 0; index < value.Length; index++)
         {
@@ -480,7 +482,6 @@ public sealed class VCardService
                 ? new Rune(value[index], value[++index])
                 : new Rune(value[index]);
 
-            Span<byte> buffer = stackalloc byte[4];
             var length = rune.EncodeToUtf8(buffer);
             bytes.Write(buffer[..length]);
         }

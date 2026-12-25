@@ -1059,7 +1059,7 @@ public partial class MainWindow : Window
 
         if (_quickSearchWindow is not null)
         {
-            _quickSearchWindow.Close();
+            _quickSearchWindow.CloseForApplicationExit();
             _quickSearchWindow = null;
         }
 
@@ -1096,7 +1096,7 @@ public partial class MainWindow : Window
 
             if (_quickSearchWindow is not null)
             {
-                _quickSearchWindow.Close();
+                _quickSearchWindow.CloseForApplicationExit();
                 _quickSearchWindow = null;
             }
         }

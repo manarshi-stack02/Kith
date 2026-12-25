@@ -1,9 +1,8 @@
 name: Build Kith Release
 
+# Release packaging is performed locally on the maintainer's Windows PC.
+# Keep workflow_dispatch available only for an explicitly requested CI run.
 on:
-  push:
-    tags:
-      - 'v*.*.*'
   workflow_dispatch:
     inputs:
       version:

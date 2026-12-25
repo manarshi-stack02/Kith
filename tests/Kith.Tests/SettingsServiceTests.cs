@@ -206,6 +206,9 @@ public sealed class SettingsServiceTests : IDisposable
     {
         var service = CreateService();
         service.LastShareFormat = format;
+        // FormattedCard is the default, so assigning it need not trigger a
+        // settings write. Explicitly persist the document before inspecting JSON.
+        service.SaveSettings();
 
         var reloaded = CreateService();
         Assert.Equal(format, reloaded.LastShareFormat);

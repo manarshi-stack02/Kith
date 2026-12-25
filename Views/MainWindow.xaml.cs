@@ -587,7 +587,7 @@ public partial class MainWindow : Window
             InitialDirectory = Path.GetDirectoryName(_currentDbPath)
         };
 
-        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
             return;
 
         try
@@ -617,7 +617,7 @@ public partial class MainWindow : Window
             InitialDirectory = Path.GetDirectoryName(_currentDbPath)
         };
 
-        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
             return;
 
         try
@@ -700,7 +700,7 @@ public partial class MainWindow : Window
             FileName = Path.GetFileNameWithoutExtension(_currentDbPath) + ".csv"
         };
 
-        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
             return;
 
         try
@@ -717,7 +717,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"CSV export failed: {ex.Message}", true);
-            MessageBox.Show(_settingsDialog ?? this, ex.Message, "CSV Export Failed",
+            MessageBox.Show((Window?)_settingsDialog ?? this, ex.Message, "CSV Export Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -733,7 +733,7 @@ public partial class MainWindow : Window
             FileName = Path.GetFileNameWithoutExtension(_currentDbPath) + ".vcf"
         };
 
-        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
             return;
 
         try
@@ -750,7 +750,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"vCard export failed: {ex.Message}", true);
-            MessageBox.Show(_settingsDialog ?? this, ex.Message, "vCard Export Failed",
+            MessageBox.Show((Window?)_settingsDialog ?? this, ex.Message, "vCard Export Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -767,7 +767,7 @@ public partial class MainWindow : Window
             Multiselect = false
         };
 
-        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
             return;
 
         try
@@ -792,7 +792,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"CSV import failed: {ex.Message}", true);
-            MessageBox.Show(_settingsDialog ?? this, ex.Message, "CSV Import Failed",
+            MessageBox.Show((Window?)_settingsDialog ?? this, ex.Message, "CSV Import Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -809,7 +809,7 @@ public partial class MainWindow : Window
             Multiselect = false
         };
 
-        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
             return;
 
         try
@@ -827,7 +827,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"vCard import failed: {ex.Message}", true);
-            MessageBox.Show(_settingsDialog ?? this, ex.Message, "vCard Import Failed",
+            MessageBox.Show((Window?)_settingsDialog ?? this, ex.Message, "vCard Import Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -845,7 +845,7 @@ public partial class MainWindow : Window
                 : "No valid contacts were found in the selected file.\n\n" +
                   string.Join("\n", details);
 
-            MessageBox.Show(_settingsDialog ?? this, message, $"{sourceLabel} Import",
+            MessageBox.Show((Window?)_settingsDialog ?? this, message, $"{sourceLabel} Import",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             SetStatus($"No contacts imported from {sourceLabel}.");
             return;
@@ -857,7 +857,7 @@ public partial class MainWindow : Window
             filePath,
             details)
         {
-            Owner = _settingsDialog ?? this
+            Owner = (Window?)_settingsDialog ?? this
         };
 
         if (review.ShowDialog() != true ||
@@ -919,7 +919,7 @@ public partial class MainWindow : Window
             FileName = $"{SanitizeFileName(contact.FullName)}.vcf"
         };
 
-        if (dialog.ShowDialog(_settingsDialog ?? this) != true)
+        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) != true)
             return;
 
         try
@@ -930,7 +930,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"vCard export failed: {ex.Message}", true);
-            MessageBox.Show(_settingsDialog ?? this, ex.Message, "vCard Export Failed",
+            MessageBox.Show((Window?)_settingsDialog ?? this, ex.Message, "vCard Export Failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -978,7 +978,7 @@ public partial class MainWindow : Window
             Multiselect = false
         };
 
-        if (dialog.ShowDialog(_settingsDialog ?? this) == true)
+        if (dialog.ShowDialog((Window?)_settingsDialog ?? this) == true)
             SavePhotoForContact(selected, dialog.FileName);
     }
 

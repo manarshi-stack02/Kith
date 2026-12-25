@@ -229,8 +229,11 @@ public sealed class UpdateService
                 await output.FlushAsync(ct).ConfigureAwait(false);
             }
 
-            await using var verifyStream = File.OpenRead(temporaryPath);
-            var actualBytes = await SHA256.HashDataAsync(verifyStream, ct).ConfigureAwait(false);
+            byte[] actualBytes;
+            await using (var verifyStream = File.OpenRead(temporaryPath))
+            {
+                actualBytes = await SHA256.HashDataAsync(verifyStream, ct).ConfigureAwait(false);
+            }
             var actual = Convert.ToHexString(actualBytes).ToLowerInvariant();
             if (!string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Update verification failed: SHA-256 checksum mismatch.");

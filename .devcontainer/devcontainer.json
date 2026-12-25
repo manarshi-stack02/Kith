@@ -1,6 +1,7 @@
+
 {
   "name": "Kith - Local Excel Contacts",
-  "image": "mcr.microsoft.com/devcontainers/dotnet:1-8.0-bookworm",
+  "image": "mcr.microsoft.com/devcontainers/dotnet:1-11.0-bookworm",
   "customizations": {
     "vscode": {
       "extensions": [

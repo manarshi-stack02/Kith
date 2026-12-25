@@ -136,7 +136,6 @@
                     VerticalAlignment="Center">
           <Button Content="Upload Photo" Padding="12,6"
                   Style="{StaticResource SecondaryButton}"
-                  Padding="10,5"
                   FontSize="11.5"
                   Click="UploadPhotoButton_Click"/>
           <Button x:Name="RemovePhotoButton"

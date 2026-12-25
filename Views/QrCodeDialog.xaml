@@ -3,9 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="QR Contact Card"
         Width="410"
-        Height="575"
+        Height="630"
         MinWidth="390"
-        MinHeight="540"
+        MinHeight="600"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource AppBg}"
@@ -19,7 +19,7 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
             <TextBlock Text="QR Contact Card"
                        FontSize="21"
                        FontWeight="Bold"
@@ -37,17 +37,17 @@
                 BorderBrush="{DynamicResource BorderSubtle}"
                 BorderThickness="1"
                 CornerRadius="18"
-                Padding="14"
+                Padding="12"
                 HorizontalAlignment="Center">
             <Image x:Name="QrImage"
-                   Width="260"
-                   Height="260"
+                   Width="250"
+                   Height="250"
                    Stretch="Uniform"
                    RenderOptions.BitmapScalingMode="HighQuality"/>
         </Border>
 
         <StackPanel Grid.Row="2"
-                    Margin="0,14,0,18"
+                    Margin="0,12,0,10"
                     HorizontalAlignment="Center">
             <TextBlock x:Name="ContactNameText"
                        FontSize="17"

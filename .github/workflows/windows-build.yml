@@ -86,6 +86,7 @@ jobs:
 
       - name: Upload complete KITH backup
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/refactor/'))
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: Kith-Complete-Backup-${{ github.sha }}

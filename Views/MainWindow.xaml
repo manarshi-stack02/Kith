@@ -16,6 +16,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -207,8 +208,58 @@
             </Grid>
         </Border>
 
+        <!-- GITHUB RELEASE UPDATE BANNER -->
+        <Border x:Name="UpdateAvailableBanner"
+                Grid.Row="2" Margin="16,8,16,0" Padding="12,9"
+                Background="{DynamicResource BannerBg}"
+                BorderBrush="{DynamicResource BannerBorder}"
+                BorderThickness="1" CornerRadius="7" Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock x:Name="UpdateBannerMessage"
+                               Text="A Kith update is available."
+                               Foreground="{DynamicResource TextPrimary}"
+                               FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <StackPanel x:Name="UpdateDownloadProgressPanel" Orientation="Horizontal"
+                                Visibility="Collapsed" Margin="0,6,0,0">
+                        <ProgressBar x:Name="UpdateDownloadProgress" Minimum="0" Maximum="100"
+                                     Value="0" Width="180" Height="7" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource AccentBrush}"
+                                     Background="{DynamicResource BorderSubtle}"/>
+                        <TextBlock x:Name="UpdateDownloadProgressText"
+                                   Text="Downloading &amp; verifying SHA-256... 0%"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   FontSize="10.5" Margin="9,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                            Margin="10,0,0,0">
+                    <StackPanel x:Name="UpdateIdleActionsPanel" Orientation="Horizontal">
+                        <Button x:Name="UpdateNowButton" Content="Update Now"
+                                Style="{StaticResource PrimaryButton}" Padding="10,5"
+                                Margin="0,0,6,0" Click="UpdateNowButton_Click"/>
+                        <Button Content="Release Notes" Style="{StaticResource SecondaryButton}"
+                                Padding="10,5" Margin="0,0,6,0" Click="ReleaseNotesButton_Click"/>
+                        <Button Content="Skip" Style="{StaticResource SecondaryButton}"
+                                Padding="10,5" Margin="0,0,6,0" Click="SkipUpdateButton_Click"/>
+                    </StackPanel>
+                    <Button x:Name="CancelUpdateButton" Content="Cancel"
+                            Style="{StaticResource SecondaryButton}" Padding="10,5"
+                            Margin="0,0,6,0" Visibility="Collapsed"
+                            Click="CancelUpdateButton_Click"/>
+                    <Button Content="×" Style="{StaticResource SecondaryButton}"
+                            Padding="8,3" FontSize="16" Click="DismissUpdateButton_Click"
+                            ToolTip="Dismiss update notice"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
         <!-- MAIN CONTENT -->
-        <Grid Grid.Row="2" Margin="16">
+        <Grid Grid.Row="3" Margin="16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="360" MinWidth="280"/>
                 <ColumnDefinition Width="16"/>
@@ -857,7 +908,7 @@
         </Grid>
 
         <!-- STATUS BAR -->
-        <Border Grid.Row="3"
+        <Border Grid.Row="4"
                 Background="{DynamicResource SurfaceBg}"
                 BorderBrush="{DynamicResource BorderSubtle}"
                 BorderThickness="0,1,0,0"

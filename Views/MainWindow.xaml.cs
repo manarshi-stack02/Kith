@@ -78,6 +78,7 @@ public partial class MainWindow : Window
 
         Loaded += MainWindow_Loaded;
         SourceInitialized += MainWindow_SourceInitialized;
+        ContentRendered += MainWindow_ContentRendered;
     }
 
     private void BtnSettings_Click(object sender, RoutedEventArgs e)
@@ -1175,9 +1176,8 @@ public partial class MainWindow : Window
     {
         var hwnd = new WindowInteropHelper(this).EnsureHandle();
 
-        // Explicitly set both native window icon sizes from the executable's
-        // embedded ApplicationIcon resource. This is the icon Windows uses
-        // for the taskbar button and Alt+Tab switcher.
+        // Apply once when the HWND is created. It is applied again after the
+        // first render because WPF may reset its native icon during startup.
         _ = WindowIconHelper.ApplyExecutableIcon(hwnd);
 
         if (!_globalHotkeyService.TryRegister(hwnd, out var errorMessage))
@@ -1186,6 +1186,13 @@ public partial class MainWindow : Window
                 $"Global Quick Search shortcut is unavailable ({errorMessage}). Use the tray menu to search.",
                 true);
         }
+    }
+
+
+    private void MainWindow_ContentRendered(object? sender, EventArgs e)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        _ = WindowIconHelper.ApplyExecutableIcon(hwnd);
     }
 
     private void TrayIconService_OpenRequested(object? sender, EventArgs e) =>

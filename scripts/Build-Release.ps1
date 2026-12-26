@@ -44,9 +44,7 @@ Write-Host "Publishing self-contained Windows x64 application..." -ForegroundCol
 $publishArgs = @(
     "publish", ".\Kith.csproj", "-c", "Release", "-r", "win-x64",
     "--self-contained", "true",
-    "-p:PublishSingleFile=true",
-    "-p:IncludeNativeLibrariesForSelfExtract=true",
-    "-p:EnableCompressionInSingleFile=true",
+    "-p:PublishSingleFile=false",
     "-p:Version=$Version",
     "-p:DebugType=none",
     "-p:DebugSymbols=false",

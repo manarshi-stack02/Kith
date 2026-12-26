@@ -247,9 +247,6 @@
                         <TextBlock x:Name="UpdateStatusText" Text="Ready to check for updates." FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8"/>
                         <Button x:Name="CheckForUpdatesButton" Content="Check for Updates" Style="{StaticResource SecondaryButton}" FontSize="11" HorizontalAlignment="Stretch" Padding="8,6" Click="CheckForUpdatesButton_Click"/>
                         <CheckBox x:Name="AutoCheckUpdatesCheckBox" Content="Check for updates on startup" Foreground="{DynamicResource TextPrimary}" FontSize="10.5" Margin="0,9,0,8" Checked="AutoCheckUpdatesCheckBox_Changed" Unchecked="AutoCheckUpdatesCheckBox_Changed"/>
-                        <TextBlock Text="Release repository" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="UpdateRepositoryTextBox" Style="{StaticResource RoundedTextBox}" Height="31" FontSize="11" Margin="0,0,0,2" ToolTip="GitHub owner/repo; saved when focus leaves this field" LostFocus="UpdateRepositoryTextBox_LostFocus"/>
-                        <TextBlock x:Name="UpdateRepositoryFeedback" FontSize="9.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" Visibility="Collapsed"/>
                     </StackPanel>
                 </Border>
 

@@ -27,7 +27,16 @@ public sealed class AlphabetIndexService
         if (string.IsNullOrEmpty(trimmed))
             return "#";
 
-        var normalized = trimmed.Normalize(NormalizationForm.FormD);
+        string normalized;
+        try
+        {
+            normalized = trimmed.Normalize(NormalizationForm.FormD);
+        }
+        catch (ArgumentException)
+        {
+            return "#";
+        }
+
         var first = char.ToUpperInvariant(normalized[0]);
 
         return first is >= 'A' and <= 'Z'

@@ -51,8 +51,7 @@
                                                           ContentSource="Header"
                                                           VerticalAlignment="Center"
                                                           RecognizesAccessKey="True"/>
-                                        <Path x:Name="Chevron"
-                                              Grid.Column="1"
+                                        <Path Grid.Column="1"
                                               Data="M 1,1 L 6,6 L 11,1"
                                               Stroke="{DynamicResource TextMuted}"
                                               StrokeThickness="1.7"
@@ -64,9 +63,24 @@
                                               Stretch="Fill"
                                               VerticalAlignment="Center"
                                               Margin="10,0,2,0">
-                                            <Path.RenderTransform>
-                                                <RotateTransform x:Name="ChevronRotate" Angle="0" CenterX="6" CenterY="3.5"/>
-                                            </Path.RenderTransform>
+                                            <Path.Style>
+                                                <Style TargetType="{x:Type Path}">
+                                                    <Setter Property="RenderTransform">
+                                                        <Setter.Value>
+                                                            <RotateTransform Angle="0" CenterX="6" CenterY="3.5"/>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType={x:Type ToggleButton}}}" Value="True">
+                                                            <Setter Property="RenderTransform">
+                                                                <Setter.Value>
+                                                                    <RotateTransform Angle="180" CenterX="6" CenterY="3.5"/>
+                                                                </Setter.Value>
+                                                            </Setter>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
                                         </Path>
                                     </Grid>
                                 </ToggleButton>
@@ -79,7 +93,6 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsExpanded" Value="True">
                                 <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible"/>
-                                <Setter TargetName="ChevronRotate" Property="Angle" Value="180"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

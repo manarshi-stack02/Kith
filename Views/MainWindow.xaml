@@ -77,6 +77,26 @@
                         <Button Style="{StaticResource SecondaryButton}"
                                 Margin="0,0,8,0"
                                 Padding="12,7"
+                                Click="BtnHelp_Click"
+                                ToolTip="Help &amp; FAQs (F1)">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M9.2,8.1 C9.2,6.4 10.5,5.2 12.2,5.2 C14.1,5.2 15.3,6.3 15.3,8 C15.3,10.2 12,10.1 12,12.7 M12,16 L12,16.1"
+                                      Width="17"
+                                      Height="17"
+                                      Stretch="Uniform"
+                                      Stroke="{DynamicResource TextSecondary}"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Margin="0,0,7,0"
+                                      VerticalAlignment="Center"/>
+                                <TextBlock Text="Help" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource SecondaryButton}"
+                                Margin="0,0,8,0"
+                                Padding="12,7"
                                 Click="BtnSettings_Click"
                                 ToolTip="Settings">
                             <StackPanel Orientation="Horizontal">
@@ -993,6 +1013,37 @@
                     <DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="0" Opacity="0.32"/>
                 </Border.Effect>
                 <views:SettingsPanel x:Name="SettingsPanelControl"/>
+            </Border>
+        </Grid>
+
+        <!-- IN-WINDOW HELP & FAQ DRAWER -->
+        <Grid x:Name="HelpDrawerOverlay"
+              Grid.Row="0"
+              Grid.RowSpan="4"
+              Panel.ZIndex="120"
+              Visibility="Collapsed"
+              Opacity="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="470"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0"
+                    Background="#80000000"
+                    MouseDown="HelpBackdrop_MouseDown"/>
+            <Border x:Name="HelpDrawerPanel"
+                    Grid.Column="1"
+                    Width="470"
+                    HorizontalAlignment="Right"
+                    Background="{DynamicResource SurfaceBg}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1,0,0,0">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="HelpDrawerTranslate" X="470"/>
+                </Border.RenderTransform>
+                <Border.Effect>
+                    <DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="0" Opacity="0.32"/>
+                </Border.Effect>
+                <views:HelpPanel x:Name="HelpPanelControl"/>
             </Border>
         </Grid>
 

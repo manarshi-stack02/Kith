@@ -348,7 +348,6 @@
                      HorizontalScrollBarVisibility="Disabled"
                      FontFamily="Consolas"
                      FontSize="10.5"
-                     LineHeight="15"
                      Padding="12"
                      Background="{DynamicResource InputBg}"
                      Foreground="{DynamicResource TextPrimary}"

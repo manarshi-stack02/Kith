@@ -9,7 +9,7 @@ namespace Kith.Services;
 /// </summary>
 public sealed class AlphabetIndexService
 {
-    public static readonly IReadOnlyList<string> AllKeys = Array.AsReadOnly(
+    public static readonly IReadOnlyList<string> AllKeys = Array.AsReadOnly<string>(
     [
         "A", "B", "C", "D", "E", "F", "G", "H", "I",
         "J", "K", "L", "M", "N", "O", "P", "Q", "R",

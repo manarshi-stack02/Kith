@@ -24,6 +24,7 @@ OutputBaseFilename=Kith-v{#AppVersion}-win-x64
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+LicenseFile=Kith-EULA.txt
 CloseApplications=yes
 RestartApplications=no
 UsePreviousAppDir=yes

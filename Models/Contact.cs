@@ -7,12 +7,14 @@ namespace Kith.Models;
 public class Contact
 {
     private static readonly ProfilePhotoService PhotoService = new();
+    private static readonly AlphabetIndexService IndexKeyService = new();
     private string _photoBase64 = string.Empty;
     private BitmapSource? _photoImage;
     private bool _photoImageDecoded;
 
     public string Id { get; set; } = string.Empty;
     public string FullName { get; set; } = string.Empty;
+    public string IndexLetter => IndexKeyService.GetIndexKey(FullName);
     public string PhonePrimary { get; set; } = string.Empty;
     public string PhoneSecondary { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;

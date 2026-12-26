@@ -196,23 +196,13 @@
                                  FontSize="12"
                                  ToolTip="Search FAQs"
                                  TextChanged="FaqSearchTextBox_TextChanged"/>
-                        <TextBlock Text="Search FAQs (e.g. backup, WhatsApp, +91, tray)..."
+                        <TextBlock x:Name="FaqSearchPlaceholder"
+                                   Text="Search FAQs (e.g. backup, WhatsApp, +91, tray)..."
                                    Foreground="{DynamicResource TextMuted}"
                                    FontSize="11.5"
                                    IsHitTestVisible="False"
                                    VerticalAlignment="Center"
-                                   Margin="11,0,38,0">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Text, ElementName=FaqSearchTextBox}" Value="">
-                                            <Setter Property="Visibility" Value="Visible"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                                   Margin="11,0,38,0"/>
                         <Button x:Name="ClearFaqSearchButton"
                                 Content="×"
                                 Width="25"

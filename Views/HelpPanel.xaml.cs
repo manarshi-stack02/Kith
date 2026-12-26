@@ -11,9 +11,6 @@ namespace Kith.Views;
 /// </summary>
 public partial class HelpPanel : UserControl
 {
-    private const string SupportEmail = "adv.manarshi@gmail.com";
-    private const string SupportMailUri = "mailto:adv.manarshi@gmail.com?subject=Kith%20Support";
-
     private readonly HelpContentService _helpContentService = new();
 
     public event EventHandler? CloseRequested;

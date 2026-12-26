@@ -25,6 +25,7 @@
     <Resource Include="Assets\kith-icon.png" />
     <Resource Include="Assets\kith-logo.png" />
     <EmbeddedResource Include="Assets\isd-codes.json" />
+    <EmbeddedResource Include="EULA.txt" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -2015,7 +2015,7 @@ public partial class MainWindow : Window
 
         _isAlphabetRailScrubbing = true;
         rail.CaptureMouse();
-        UpdateAlphabetIndexFromRailPosition(rail, e.GetPosition(rail));
+        UpdateAlphabetIndexFromRailPosition(rail, e.GetPosition(rail), force: true);
         e.Handled = true;
     }
 
@@ -2044,7 +2044,7 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private void UpdateAlphabetIndexFromRailPosition(FrameworkElement rail, Point position)
+    private void UpdateAlphabetIndexFromRailPosition(FrameworkElement rail, Point position, bool force = false)
     {
         if (_alphabetIndexItems.Count == 0 || rail.ActualHeight <= 0)
             return;
@@ -2053,8 +2053,11 @@ public partial class MainWindow : Window
         bucket = Math.Clamp(bucket, 0, _alphabetIndexItems.Count - 1);
 
         var item = _alphabetIndexItems[bucket];
-        if (item.HasContacts)
+        if (item.HasContacts &&
+            (force || !string.Equals(item.Key, _activeAlphabetIndex, StringComparison.Ordinal)))
+        {
             NavigateToAlphabetSection(item.Key);
+        }
     }
 
     private void NavigateToAlphabetSection(string key)

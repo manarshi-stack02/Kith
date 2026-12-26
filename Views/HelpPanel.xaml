@@ -21,7 +21,7 @@
                                               BorderThickness="0"
                                               Padding="11,10"
                                               HorizontalContentAlignment="Stretch"
-                                              Focusable="False">
+                                              Focusable="True">
                                     <ToggleButton.Template>
                                         <ControlTemplate TargetType="{x:Type ToggleButton}">
                                             <Border x:Name="HeaderChrome"

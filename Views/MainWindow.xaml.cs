@@ -11,6 +11,7 @@ using System.Net.Mail;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -35,12 +36,14 @@ public partial class MainWindow : Window
     private readonly PhoneNormalizationService _phoneNormalizationService = new();
     private readonly DuplicateService _duplicateService = new();
     private readonly ContactFilterService _contactFilterService = new();
+    private readonly AlphabetIndexService _alphabetIndexService = new();
     private readonly CategoryCatalogService _categoryCatalogService = new();
     private readonly ContactShareService _contactShareService = new();
     private readonly ContactStoreService _contactStoreService;
     private readonly WorkbookWatcherService _workbookWatcherService = new();
     private readonly GlobalHotkeyService _globalHotkeyService = new();
     private readonly ObservableCollection<Contact> _filteredContacts = new();
+    private readonly ObservableCollection<AlphabetIndexItem> _alphabetIndexItems = new();
 
     private TrayIconService _trayIconService = null!;
     private QuickSearchWindow? _quickSearchWindow;
@@ -52,6 +55,8 @@ public partial class MainWindow : Window
     private bool _isLoadingSettings = true;
     private bool _isSelectionMode;
     private bool _isUpdatingBulkSelection;
+    private bool _isAlphabetRailScrubbing;
+    private string _activeAlphabetIndex = "A";
     private bool _isSettingsDrawerOpen;
     private bool _isHelpDrawerOpen;
     private bool _isContactDrawerOpen;
@@ -91,6 +96,9 @@ public partial class MainWindow : Window
         ThemeComboBox.SelectedValue = _settingsService.Theme.ToString();
 
         ContactsListView.ItemsSource = _filteredContacts;
+        AlphabetIndexList.ItemsSource = _alphabetIndexItems;
+        CollectionViewSource.GetDefaultView(_filteredContacts)
+            .GroupDescriptions.Add(new PropertyGroupDescription(nameof(Contact.IndexLetter)));
 
         _trayIconService = new TrayIconService();
         _trayIconService.SetCurrentTheme(_settingsService.Theme);
@@ -517,6 +525,7 @@ public partial class MainWindow : Window
         foreach (var contact in filtered)
             _filteredContacts.Add(contact);
 
+        RefreshAlphabetIndex();
         RefreshVisibleBulkCheckBoxes();
 
         CountText.Text = _contactFilterService.BuildCountSummary(
@@ -1944,6 +1953,217 @@ public partial class MainWindow : Window
     }
 
     // ============================================================
+    // A-Z + # CONTACT INDEX RAIL
+    // ============================================================
+
+    private void RefreshAlphabetIndex()
+    {
+        var index = _alphabetIndexService.BuildIndex(_filteredContacts);
+
+        _alphabetIndexItems.Clear();
+        foreach (var item in index)
+            _alphabetIndexItems.Add(item);
+
+        var preferredKey = index.FirstOrDefault(item =>
+                item.HasContacts &&
+                string.Equals(item.Key, _activeAlphabetIndex, StringComparison.Ordinal))
+            ?.Key
+            ?? index.FirstOrDefault(item => item.HasContacts)?.Key;
+
+        if (preferredKey is not null)
+            SetActiveAlphabetIndex(preferredKey);
+        else
+        {
+            _activeAlphabetIndex = string.Empty;
+            AlphabetIndexList.SelectedItem = null;
+        }
+
+        AlphabetIndexList.UpdateLayout();
+        foreach (var item in _alphabetIndexItems)
+        {
+            if (AlphabetIndexList.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem container)
+            {
+                var noun = item.Count == 1 ? "contact" : "contacts";
+                ToolTipService.SetToolTip(container, $"{item.Key} — {item.Count} {noun}");
+            }
+        }
+    }
+
+    private void SetActiveAlphabetIndex(string key)
+    {
+        if (!_alphabetIndexItems.Any(item =>
+                item.HasContacts &&
+                string.Equals(item.Key, key, StringComparison.Ordinal)))
+        {
+            return;
+        }
+
+        if (string.Equals(_activeAlphabetIndex, key, StringComparison.Ordinal) &&
+            string.Equals(AlphabetIndexList.SelectedValue as string, key, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _activeAlphabetIndex = key;
+        AlphabetIndexList.SelectedValue = key;
+    }
+
+    private void AlphabetRail_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not Border rail || _filteredContacts.Count == 0)
+            return;
+
+        _isAlphabetRailScrubbing = true;
+        rail.CaptureMouse();
+        UpdateAlphabetIndexFromRailPosition(rail, e.GetPosition(rail));
+        e.Handled = true;
+    }
+
+    private void AlphabetRail_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isAlphabetRailScrubbing ||
+            e.LeftButton != MouseButtonState.Pressed ||
+            sender is not Border rail)
+        {
+            return;
+        }
+
+        UpdateAlphabetIndexFromRailPosition(rail, e.GetPosition(rail));
+        e.Handled = true;
+    }
+
+    private void AlphabetRail_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isAlphabetRailScrubbing)
+            return;
+
+        _isAlphabetRailScrubbing = false;
+        if (sender is Border rail && rail.IsMouseCaptured)
+            rail.ReleaseMouseCapture();
+
+        e.Handled = true;
+    }
+
+    private void UpdateAlphabetIndexFromRailPosition(FrameworkElement rail, Point position)
+    {
+        if (_alphabetIndexItems.Count == 0 || rail.ActualHeight <= 0)
+            return;
+
+        var bucket = (int)Math.Floor(position.Y / rail.ActualHeight * _alphabetIndexItems.Count);
+        bucket = Math.Clamp(bucket, 0, _alphabetIndexItems.Count - 1);
+
+        var item = _alphabetIndexItems[bucket];
+        if (item.HasContacts)
+            NavigateToAlphabetSection(item.Key);
+    }
+
+    private void NavigateToAlphabetSection(string key)
+    {
+        var firstContact = _filteredContacts.FirstOrDefault(contact =>
+            string.Equals(contact.IndexLetter, key, StringComparison.Ordinal));
+
+        if (firstContact is null)
+            return;
+
+        SetActiveAlphabetIndex(key);
+        ContactsListView.ScrollIntoView(firstContact);
+
+        Dispatcher.BeginInvoke(
+            DispatcherPriority.Loaded,
+            new Action(() =>
+            {
+                ContactsListView.UpdateLayout();
+
+                var scrollViewer = FindVisualChild<ScrollViewer>(ContactsListView);
+                if (scrollViewer is null)
+                    return;
+
+                var groupContainer = FindVisualChildren<GroupItem>(ContactsListView)
+                    .FirstOrDefault(groupItem =>
+                        groupItem.DataContext is CollectionViewGroup group &&
+                        string.Equals(group.Name?.ToString(), key, StringComparison.Ordinal));
+
+                if (groupContainer is not null)
+                {
+                    try
+                    {
+                        var groupTop = groupContainer
+                            .TransformToAncestor(scrollViewer)
+                            .Transform(new Point(0, 0)).Y;
+
+                        scrollViewer.ScrollToVerticalOffset(
+                            Math.Max(0, scrollViewer.VerticalOffset + groupTop));
+                        return;
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // Fall back to positioning the first contact if the group
+                        // container is not connected to the scroll viewer yet.
+                    }
+                }
+
+                var row = FindVisualChildren<ListViewItem>(ContactsListView)
+                    .FirstOrDefault(container =>
+                        container.DataContext is Contact contact &&
+                        string.Equals(contact.Id, firstContact.Id, StringComparison.OrdinalIgnoreCase));
+
+                if (row is null)
+                    return;
+
+                try
+                {
+                    var rowTop = row.TransformToAncestor(scrollViewer)
+                        .Transform(new Point(0, 0)).Y;
+
+                    // Leave room for the compact group header above the first row.
+                    scrollViewer.ScrollToVerticalOffset(
+                        Math.Max(0, scrollViewer.VerticalOffset + rowTop - 22));
+                }
+                catch (InvalidOperationException)
+                {
+                    // The row may have been recycled during a rapid filter change.
+                }
+            }));
+    }
+
+    private void ContactsListView_ScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (_filteredContacts.Count == 0)
+            return;
+
+        var scrollViewer = e.OriginalSource as ScrollViewer
+            ?? FindVisualChild<ScrollViewer>(ContactsListView);
+
+        if (scrollViewer is null)
+            return;
+
+        var topContact = FindVisualChildren<ListViewItem>(ContactsListView)
+            .Select(container =>
+            {
+                try
+                {
+                    var top = container.TransformToAncestor(scrollViewer)
+                        .Transform(new Point(0, 0)).Y;
+                    return (Container: container, Top: (double?)top);
+                }
+                catch (InvalidOperationException)
+                {
+                    return (Container: container, Top: (double?)null);
+                }
+            })
+            .Where(item =>
+                item.Top.HasValue &&
+                item.Container.DataContext is Contact &&
+                item.Top.Value + item.Container.ActualHeight > 0 &&
+                item.Top.Value < scrollViewer.ActualHeight)
+            .OrderBy(item => item.Top)
+            .FirstOrDefault();
+
+        if (topContact.Container?.DataContext is Contact contact)
+            SetActiveAlphabetIndex(contact.IndexLetter);
+    }
+
+    // ============================================================
     // SEARCH AND FILTER EVENTS
     // ============================================================
 
@@ -2105,9 +2325,9 @@ public partial class MainWindow : Window
         _isUpdatingBulkSelection = true;
         try
         {
-            foreach (var item in _filteredContacts)
+            foreach (var container in FindVisualChildren<ListViewItem>(ContactsListView))
             {
-                if (ContactsListView.ItemContainerGenerator.ContainerFromItem(item) is not ListViewItem container)
+                if (container.DataContext is not Contact item)
                     continue;
 
                 var checkBox = FindVisualChild<CheckBox>(container);
@@ -2141,6 +2361,21 @@ public partial class MainWindow : Window
         }
 
         return null;
+    }
+
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent)
+        where T : DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is T target)
+                yield return target;
+
+            foreach (var nested in FindVisualChildren<T>(child))
+                yield return nested;
+        }
     }
 
     private static T? FindAncestor<T>(DependencyObject? current) where T : DependencyObject

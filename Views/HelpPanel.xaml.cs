@@ -121,7 +121,10 @@ public partial class HelpPanel : UserControl
         NoFaqMatchesPanel.Visibility = matches.Count == 0
             ? Visibility.Visible
             : Visibility.Collapsed;
-        ClearFaqSearchButton.Visibility = hasQuery
+        FaqSearchPlaceholder.Visibility = hasQuery
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+        ClearFaqSearchButton.Visibility = query.Length > 0
             ? Visibility.Visible
             : Visibility.Collapsed;
     }

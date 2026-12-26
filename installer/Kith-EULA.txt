@@ -1,86 +1,248 @@
-KITH END USER LICENSE AGREEMENT
-Version 1.0
+================================================================================
+                  END-USER LICENCE AGREEMENT (EULA) — KITH
+================================================================================
 
-IMPORTANT: PLEASE READ THIS AGREEMENT BEFORE INSTALLING OR USING KITH.
-By selecting “I accept the agreement” and proceeding with installation, you
-agree to these terms. If you do not agree, select “I do not accept” and
-cancel installation.
+Effective Date: 26 December 2026
+Software:       Kith (Local Excel Contacts Manager for Microsoft Windows)
+Licensor:       Manarshi Kumar Roy
 
-1. LICENCE GRANT
-Kith is provided by Manarshi Kumar Roy (“Provider”). Subject to this
-Agreement, the Provider grants you a personal, non-exclusive,
-non-transferable licence to install and use Kith for your lawful personal
-or internal business purposes. You may not sell, sublicense, rent, or
-redistribute Kith or modified copies without the Provider's written
-permission, except where applicable law permits otherwise.
+IMPORTANT — PLEASE READ CAREFULLY:
+This End-User Licence Agreement ("Agreement" or "EULA") is a legally binding
+contract between you (either an individual or a single office/organisation,
+referred to as the "End User" or "You") and Manarshi Kumar Roy (the "Licensor")
+governing your installation and use of Kith. By downloading, installing,
+copying, launching, or otherwise using the Software, You agree to be bound by
+the terms of this Agreement. If You do not agree, do not install or use the
+Software and delete all copies in your possession.
 
-2. OWNERSHIP
-Kith, including its name, application code, design and associated materials,
-is owned by the Provider or its respective rights holders and is protected
-by applicable intellectual-property laws. This Agreement grants a right to
-use the application; it does not transfer ownership.
+--------------------------------------------------------------------------------
+1. DEFINITIONS
+--------------------------------------------------------------------------------
+- "Software" means the Kith Windows desktop application, including its
+  standalone executable (Kith.exe), embedded assets (icons, themes, and world
+  ISD calling code catalogue), user interface, accompanying documentation, and
+  any Updates provided by the Licensor.
 
-3. YOUR DATA AND BACKUPS
-Kith is designed to store contact information in local workbook files and
-application settings on your device. You are responsible for the accuracy,
-lawful collection and use of contact information, securing your device,
-controlling access to your files, and maintaining independent backups.
-Do not rely on Kith as the sole copy of important information. The Provider
-does not access or control your locally stored workbook merely because you
-install or use Kith.
+- "Updates" means any bug fixes, patches, maintenance releases, feature
+  enhancements, or newer versions of the Software made available by the
+  Licensor via GitHub Releases or direct distribution.
 
-4. UPDATES
-Kith may check for updates and may download release packages from the
-configured Kith release repository when you request or enable update checks.
-Update packages are verified using the checksum mechanism supplied with the
-release. You are responsible for reviewing and authorising installation
-prompts presented by Windows. Updates may change features or system
-requirements.
+- "User Data" means all contact records, phone numbers, email addresses, postal
+  addresses, notes, custom categories, profile photographs, Microsoft Excel
+  (.xlsx) workbooks, backup files (.bak.xlsx), and exported CSV, vCard (.vcf),
+  or QR files created, imported, or managed by You using the Software.
 
-5. ACCEPTABLE USE
-You must use Kith in compliance with applicable laws and must not use it to
-collect, process, disclose or misuse personal information without a lawful
-basis or required permission. You must not attempt to disrupt, reverse
-engineer, bypass technical protections of, or misuse the application,
-except to the extent such restriction is prohibited by applicable law.
+--------------------------------------------------------------------------------
+2. GRANT OF LICENCE
+--------------------------------------------------------------------------------
+Subject to your strict compliance with this Agreement, the Licensor grants You
+a limited, revocable, non-exclusive, non-transferable, non-sublicensable,
+royalty-free licence to:
 
-6. THIRD-PARTY COMPONENTS
-Kith may include or rely on third-party software components. Those
-components remain subject to their respective licences and notices. Nothing
-in this Agreement limits rights you have under an applicable third-party
-licence.
+  1. Download, install, and run the Software on Microsoft Windows computers
+     owned or controlled by You for personal contact management or internal
+     office, chamber, and organisational directory use; and
+  2. Retain a reasonable number of archival copies of the Software solely for
+     internal backup or deployment within your office.
 
-7. NO WARRANTY
-To the maximum extent permitted by applicable law, Kith is provided “AS IS”
-and “AS AVAILABLE”, without warranties or conditions of any kind, whether
-express, implied or statutory, including implied warranties of
-merchantability, fitness for a particular purpose, accuracy and
-non-infringement. The Provider does not warrant that Kith will be
-uninterrupted, error-free, or compatible with every device or configuration.
+--------------------------------------------------------------------------------
+3. LICENCE RESTRICTIONS
+--------------------------------------------------------------------------------
+Except to the extent expressly permitted by applicable law notwithstanding this
+restriction, You shall not, and shall not permit any third party to:
 
-8. LIMITATION OF LIABILITY
-To the maximum extent permitted by applicable law, the Provider will not be
-liable for indirect, incidental, special, exemplary or consequential loss,
-or for loss of data, profits, business, goodwill or use arising from or
-related to Kith. Nothing in this Agreement excludes liability that cannot
-lawfully be excluded or limited.
+  - Sell, resell, rent, lease, lend, sublicence, or commercially distribute the
+    Software for a fee without the Licensor's prior written consent;
+  - Reverse engineer, decompile, disassemble, or attempt to derive the source
+    code of any compiled binary of the Software;
+  - Modify, adapt, tamper with, or create derivative works of the Software, or
+    distribute modified binaries under the "Kith" name, logo, or visual
+    identity;
+  - Bypass, disable, or interfere with the Software's SHA-256 update
+    verification or file-integrity safeguards;
+  - Remove, obscure, or alter any copyright notice, trademark, or attribution
+    contained in the Software or its documentation; or
+  - Use the Software for any unlawful, fraudulent, or unauthorised purpose.
 
-9. TERMINATION
-This licence ends if you materially breach this Agreement. Upon termination,
-you must stop using Kith and uninstall it. Uninstalling Kith is not intended
-to delete your separately stored contact workbooks or settings, but you
-remain responsible for backing up and managing those files.
+--------------------------------------------------------------------------------
+4. INTELLECTUAL PROPERTY AND OWNERSHIP (LICENSED, NOT SOLD)
+--------------------------------------------------------------------------------
+- Software Rights: The Software is licensed, not sold. All right, title, and
+  interest in and to the Software—including its source code, compiled binaries,
+  architecture, user interface, graphics, and the Kith name and logo—remain the
+  exclusive intellectual property of the Licensor. All rights not expressly
+  granted under this Agreement are reserved by the Licensor.
 
-10. GENERAL
-If any provision is held unenforceable, the remaining provisions continue
-to apply. This Agreement is the entire agreement concerning your use of
-Kith and may be updated for future releases. Your rights under applicable
-mandatory consumer-protection laws are not affected.
+- User Data Rights: The Licensor claims no ownership or licence over your User
+  Data. You retain sole and exclusive ownership of all .xlsx workbooks,
+  contacts, notes, photographs, and exported files managed through the Software.
 
-11. GOVERNING LAW
-This Agreement is governed by the laws of India, subject to applicable
-mandatory laws and the jurisdiction of competent courts.
+--------------------------------------------------------------------------------
+5. LOCAL-FIRST ARCHITECTURE, PRIVACY, AND STORAGE
+--------------------------------------------------------------------------------
+- Local Storage Only: Kith operates as a local-first desktop application. User
+  Data is stored exclusively in the .xlsx workbook location selected by You,
+  and local application preferences (such as theme selection, tray behaviour,
+  default ISD code, custom categories, and update settings) are stored locally
+  in %LocalAppData%\Kith.
 
-LICENSOR
-Manarshi Kumar Roy
-Kith
+- No Telemetry or Remote Access: The Software does not collect usage telemetry,
+  transmit your contacts or Excel files to the Licensor, or maintain any cloud
+  account or remote database.
+
+- Shared or Cloud Folders: If You place your .xlsx workbook inside a local
+  network share, shared office folder, or third-party cloud synchronisation
+  folder (such as Microsoft OneDrive or Google Drive), access permissions,
+  encryption, and data security for that location are solely your
+  responsibility and governed by the respective service provider's terms.
+
+--------------------------------------------------------------------------------
+6. END-USER RESPONSIBILITIES AND DATA PROTECTION COMPLIANCE
+--------------------------------------------------------------------------------
+- Lawful Collection and Sharing: You are solely responsible for ensuring that
+  You have lawful authority and any required consent to store, process, export,
+  or share third-party personal data (including phone numbers, addresses,
+  notes, and photographs) via Excel, CSV, vCard (.vcf), QR codes, or formatted
+  clipboard sharing.
+
+- Statutory Compliance: Where the Software is used in an office, chamber, or
+  business context, You are solely responsible for complying with applicable
+  Indian laws governing personal data and electronic records, including the
+  Digital Personal Data Protection Act, 2023 and the Information Technology
+  Act, 2000.
+
+- Independent Backups: Although the Software creates rolling local backup
+  copies (.bak.xlsx) and warns You when an open workbook is modified
+  externally, those features are provided solely as a convenience. You are
+  responsible for maintaining independent, verified backups of your User
+  Data—especially prior to bulk imports, duplicate merges, phone number
+  normalisations, or bulk deletions.
+
+--------------------------------------------------------------------------------
+7. UPDATES AND NETWORK CONNECTIVITY
+--------------------------------------------------------------------------------
+- Limited Network Usage: Beyond user-initiated external actions (such as
+  launching WhatsApp links, opening your default mail client, or viewing
+  release notes in a browser), the Software connects to the internet solely to
+  query the configured GitHub Releases repository for newer versions and
+  download Updates when requested or enabled.
+
+- Integrity Verification and Self-Replacement: Before applying an in-app
+  Update, the Software verifies the downloaded executable against its published
+  SHA-256 checksum. Applying an Update replaces the application executable and
+  restarts the Software without intentionally modifying your .xlsx workbook or
+  local settings.
+
+- Opt-Out and No Support Obligation: You may disable automatic startup update
+  checks at any time from the in-app Settings panel. The Licensor has no
+  obligation to provide Updates, bug fixes, maintenance, or technical support,
+  and may modify or discontinue the Software at any time without notice.
+
+--------------------------------------------------------------------------------
+8. THIRD-PARTY SERVICES AND OPEN-SOURCE COMPONENTS
+--------------------------------------------------------------------------------
+- External Applications and Services: Interactions with Microsoft Excel,
+  WhatsApp, email clients, Windows Explorer, or GitHub Releases are independent
+  of Kith and subject to the respective third parties' terms and policies. The
+  Licensor is not responsible for the availability, behaviour, or security of
+  any third-party service.
+
+- Open-Source Software: The Software incorporates third-party open-source
+  libraries, including ClosedXML and QRCoder, each licensed under its
+  respective MIT Licence. Nothing in this Agreement restricts any rights
+  granted to You under those applicable open-source licences with respect to
+  those components.
+
+--------------------------------------------------------------------------------
+9. DISCLAIMER OF WARRANTIES
+--------------------------------------------------------------------------------
+THE SOFTWARE IS PROVIDED STRICTLY "AS IS" AND "AS AVAILABLE", WITH ALL FAULTS
+AND WITHOUT WARRANTY OF ANY KIND. TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE
+LAW, THE LICENSOR EXPRESSLY DISCLAIMS ALL WARRANTIES, WHETHER EXPRESS, IMPLIED,
+STATUTORY, OR OTHERWISE, INCLUDING ANY IMPLIED WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, ACCURACY, OR
+UNINTERRUPTED AND ERROR-FREE OPERATION. THE LICENSOR DOES NOT WARRANT THAT
+THIRD-PARTY .xlsx, .csv, OR .vcf FILES WILL IMPORT WITHOUT FORMATTING
+DISCREPANCIES, THAT EXTERNAL FILE WATCHING WILL PREVENT ALL SYNC CONFLICTS, OR
+THAT THE SOFTWARE WILL OPERATE WITHOUT INTERRUPTION ON EVERY WINDOWS
+CONFIGURATION.
+
+--------------------------------------------------------------------------------
+10. LIMITATION OF LIABILITY
+--------------------------------------------------------------------------------
+TO THE FULLEST EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE
+LICENSOR BE LIABLE TO YOU OR ANY THIRD PARTY FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, CONSEQUENTIAL, PUNITIVE, OR EXEMPLARY DAMAGES—INCLUDING
+LOSS OF DATA, CORRUPTION OR OVERWRITING OF EXCEL WORKBOOKS, ACCIDENTAL
+DELETION OF CONTACTS, DISCLOSURE OF SHARED CONTACT INFORMATION, BUSINESS
+INTERRUPTION, OR LOSS OF REVENUE OR PROFITS—ARISING OUT OF OR RELATING TO THE
+USE OF, OR INABILITY TO USE, THE SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY
+OF SUCH DAMAGES. BECAUSE THE SOFTWARE IS PROVIDED FREE OF CHARGE, THE
+LICENSOR'S AGGREGATE LIABILITY UNDER THIS AGREEMENT SHALL IN ALL CIRCUMSTANCES
+BE ZERO (INR 0).
+
+--------------------------------------------------------------------------------
+11. INDEMNIFICATION
+--------------------------------------------------------------------------------
+You agree to indemnify, defend, and hold harmless the Licensor from and against
+any claims, liabilities, damages, losses, or legal expenses arising out of or
+relating to: (a) your User Data or unauthorised storage, export, or sharing of
+third-party personal information; (b) your breach of this Agreement; or (c)
+your violation of any applicable law or third-party rights in connection with
+your use of the Software.
+
+--------------------------------------------------------------------------------
+12. TERM AND TERMINATION
+--------------------------------------------------------------------------------
+- Term: This Agreement takes effect upon your first download, installation, or
+  use of the Software and remains in force until terminated.
+
+- Termination by End User: You may terminate this Agreement at any time by
+  closing the Software and deleting all copies of Kith.exe and the
+  %LocalAppData%\Kith directory. Termination does not delete your .xlsx contact
+  workbooks.
+
+- Termination by Licensor: Your licence under this Agreement terminates
+  automatically and without notice if You breach any material term hereof. Upon
+  termination, You must immediately cease all use of the Software and destroy
+  all copies in your possession.
+
+- Survival: Sections 3, 4, 6, 9, 10, 11, and 13 shall survive termination of
+  this Agreement.
+
+--------------------------------------------------------------------------------
+13. GENERAL PROVISIONS
+--------------------------------------------------------------------------------
+- Entire Agreement: This Agreement constitutes the entire agreement between You
+  and the Licensor regarding the Software and supersedes all prior
+  understandings or communications relating to its subject matter.
+
+- Amendments: The Licensor may update this Agreement with future releases of
+  the Software. Installing or continuing to use an updated release constitutes
+  acceptance of the revised EULA accompanying that release.
+
+- Severability: If any provision of this Agreement is held invalid or
+  unenforceable by a court of competent jurisdiction, that provision shall be
+  enforced to the maximum extent permissible and the remaining provisions shall
+  remain in full force and effect.
+
+- No Waiver: Any failure by the Licensor to enforce any right or provision of
+  this Agreement shall not constitute a waiver of that right or provision.
+
+- Governing Law and Jurisdiction: This Agreement shall be governed by and
+  construed in accordance with the laws of India, without regard to
+  conflict-of-law principles. Any dispute arising out of or in connection with
+  this Agreement or the Software shall be subject to the exclusive jurisdiction
+  of the competent courts in Kolkata, West Bengal, India.
+
+--------------------------------------------------------------------------------
+14. LICENSOR CONTACT INFORMATION
+--------------------------------------------------------------------------------
+All notices, licensing enquiries, or correspondence regarding this EULA may be
+directed to:
+
+  Licensor: Manarshi Kumar Roy
+  Email:    adv.manarshi@gmail.com
+  Location: Kolkata, West Bengal, India
+
+================================================================================

@@ -334,14 +334,132 @@
                         </StackPanel>
                     </Grid>
 
-                    <ListView x:Name="ContactsListView"
-                              Grid.Row="1"
-                              BorderThickness="0"
-                              Background="Transparent"
-                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                              SelectionMode="Single"
-                              SelectionChanged="ContactsListView_SelectionChanged"
-                              MouseDoubleClick="ContactsListView_MouseDoubleClick">
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="24"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Slim, fixed-height A-Z + # index rail -->
+                        <Border x:Name="AlphabetRailHost"
+                                Grid.Column="0"
+                                Margin="0,2,4,2"
+                                Background="{DynamicResource SubtleSurfaceBg}"
+                                BorderBrush="{DynamicResource BorderSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="7"
+                                PreviewMouseLeftButtonDown="AlphabetRail_PreviewMouseLeftButtonDown"
+                                PreviewMouseMove="AlphabetRail_PreviewMouseMove"
+                                PreviewMouseLeftButtonUp="AlphabetRail_PreviewMouseLeftButtonUp">
+                            <ListBox x:Name="AlphabetIndexList"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     SelectedValuePath="Key"
+                                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     Focusable="False">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="1" Rows="27"/>
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="{x:Type ListBoxItem}">
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Setter Property="Margin" Value="1,0"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                        <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                                        <Setter Property="IsEnabled" Value="{Binding HasContacts}"/>
+                                        <Setter Property="Focusable" Value="False"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                                                    <Border x:Name="RailPill"
+                                                            Background="Transparent"
+                                                            CornerRadius="4">
+                                                        <ContentPresenter HorizontalAlignment="Center"
+                                                                          VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="RailPill" Property="Background" Value="{DynamicResource ControlHoverBg}"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="RailPill" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentForeground}"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsEnabled" Value="False">
+                                                            <Setter Property="Opacity" Value="0.28"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Key}"
+                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
+                                                   FontSize="10"
+                                                   FontWeight="SemiBold"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+
+                        <ListView x:Name="ContactsListView"
+                                  Grid.Column="1"
+                                  BorderThickness="0"
+                                  Background="Transparent"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  ScrollViewer.CanContentScroll="True"
+                                  ScrollViewer.ScrollChanged="ContactsListView_ScrollChanged"
+                                  VirtualizingPanel.IsVirtualizing="True"
+                                  VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                                  VirtualizingPanel.VirtualizationMode="Recycling"
+                                  SelectionMode="Single"
+                                  SelectionChanged="ContactsListView_SelectionChanged"
+                                  MouseDoubleClick="ContactsListView_MouseDoubleClick">
+                        <ListView.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.Panel>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel/>
+                                    </ItemsPanelTemplate>
+                                </GroupStyle.Panel>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <Grid Height="20" Margin="5,5,5,2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding Name}"
+                                                       FontSize="10.5"
+                                                       FontWeight="Bold"
+                                                       Foreground="{DynamicResource AccentBrush}"
+                                                       VerticalAlignment="Center"/>
+                                            <Border Grid.Column="1"
+                                                    Height="1"
+                                                    Background="{DynamicResource BorderSubtle}"
+                                                    VerticalAlignment="Center"
+                                                    Margin="8,0"/>
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding ItemCount}"
+                                                       FontSize="9.5"
+                                                       Foreground="{DynamicResource TextMuted}"
+                                                       VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListView.GroupStyle>
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -482,7 +600,8 @@
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
-                    </ListView>
+                        </ListView>
+                    </Grid>
 
                     <Border x:Name="BulkActionBar"
                             Grid.Row="2"

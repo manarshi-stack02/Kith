@@ -23,6 +23,18 @@ namespace Kith.Views;
 
 public partial class MainWindow : Window
 {
+    private sealed class AlphabetIndexGroupComparer : System.Collections.IComparer
+    {
+        private static readonly AlphabetIndexService IndexService = new();
+
+        public int Compare(object? x, object? y)
+        {
+            var leftOrder = IndexService.GetBucketOrder(x?.ToString() ?? "#");
+            var rightOrder = IndexService.GetBucketOrder(y?.ToString() ?? "#");
+            return leftOrder.CompareTo(rightOrder);
+        }
+    }
+
     private const string AllCategoriesLabel = "All Categories";
     private const int MaximumDisplayedMatches = 5;
 
@@ -97,8 +109,13 @@ public partial class MainWindow : Window
 
         ContactsListView.ItemsSource = _filteredContacts;
         AlphabetIndexList.ItemsSource = _alphabetIndexItems;
+        var alphabetGroupDescription =
+            new PropertyGroupDescription(nameof(Contact.IndexLetter))
+            {
+                CustomSort = new AlphabetIndexGroupComparer()
+            };
         CollectionViewSource.GetDefaultView(_filteredContacts)
-            .GroupDescriptions.Add(new PropertyGroupDescription(nameof(Contact.IndexLetter)));
+            .GroupDescriptions.Add(alphabetGroupDescription);
 
         _trayIconService = new TrayIconService();
         _trayIconService.SetCurrentTheme(_settingsService.Theme);

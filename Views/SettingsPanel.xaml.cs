@@ -49,7 +49,6 @@ public partial class SettingsPanel : UserControl
         RefreshCustomCategories();
         CurrentVersionText.Text = $"Current version: v{UpdateService.GetCurrentAppVersion()}";
         AutoCheckUpdatesCheckBox.IsChecked = _settingsService.AutoCheckForUpdates;
-        UpdateRepositoryTextBox.Text = _settingsService.UpdateRepository;
         UpdateStatusText.Text = "Ready to check for updates.";
         _isInitialised = true;
     }
@@ -74,18 +73,6 @@ public partial class SettingsPanel : UserControl
     {
         if (_isInitialised && _settingsService is not null)
             _settingsService.AutoCheckForUpdates = AutoCheckUpdatesCheckBox.IsChecked == true;
-    }
-
-    private void UpdateRepositoryTextBox_LostFocus(object sender, RoutedEventArgs e)
-    {
-        if (!_isInitialised || _settingsService is null) return;
-        var requested = UpdateRepositoryTextBox.Text.Trim();
-        _settingsService.UpdateRepository = requested;
-        UpdateRepositoryTextBox.Text = _settingsService.UpdateRepository;
-        UpdateRepositoryFeedback.Text = requested == _settingsService.UpdateRepository
-            ? "Release source saved."
-            : "Use the GitHub owner/repo format, for example manarshi-stack02/Kith.";
-        UpdateRepositoryFeedback.Visibility = Visibility.Visible;
     }
 
     public void UpdateDatabasePath(string? databasePath)

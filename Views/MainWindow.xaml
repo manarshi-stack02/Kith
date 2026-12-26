@@ -370,6 +370,7 @@
                                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                                         <Setter Property="VerticalContentAlignment" Value="Center"/>
                                         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
                                         <Setter Property="IsEnabled" Value="{Binding HasContacts}"/>
                                         <Setter Property="IsHitTestVisible" Value="{Binding HasContacts}"/>
                                         <Setter Property="Focusable" Value="False"/>
@@ -392,6 +393,7 @@
                                                         </Trigger>
                                                         <Trigger Property="IsEnabled" Value="False">
                                                             <Setter Property="Opacity" Value="0.28"/>
+                                                            <Setter Property="Cursor" Value="Arrow"/>
                                                         </Trigger>
                                                     </ControlTemplate.Triggers>
                                                 </ControlTemplate>

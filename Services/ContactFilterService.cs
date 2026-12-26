@@ -5,6 +5,8 @@ namespace Kith.Services;
 
 public sealed class ContactFilterService
 {
+    private readonly AlphabetIndexService _alphabetIndexService = new();
+
     public IReadOnlyList<string> BuildCategoryOptions(
         IEnumerable<Contact> contacts,
         string allCategoriesLabel)
@@ -41,10 +43,11 @@ public sealed class ContactFilterService
         var normalizedQuery = (query ?? string.Empty).Trim();
         var category = selectedCategory ?? allCategoriesLabel;
 
-        return contacts
+        var filtered = contacts
             .Where(c => MatchesCategory(c, category, allCategoriesLabel))
-            .Where(c => MatchesSearchQuery(c, normalizedQuery))
-            .ToList();
+            .Where(c => MatchesSearchQuery(c, normalizedQuery));
+
+        return _alphabetIndexService.SortAlphabetically(filtered);
     }
 
     public bool MatchesCategory(
@@ -97,9 +100,7 @@ public sealed class ContactFilterService
 
     public IReadOnlyList<Contact> SortContacts(IEnumerable<Contact> contacts)
     {
-        return contacts
-            .OrderBy(c => c.FullName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return _alphabetIndexService.SortAlphabetically(contacts);
     }
 
     public string BuildCountSummary(int filteredCount, int totalCount)

@@ -371,6 +371,7 @@
                                         <Setter Property="VerticalContentAlignment" Value="Center"/>
                                         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
                                         <Setter Property="IsEnabled" Value="{Binding HasContacts}"/>
+                                        <Setter Property="IsHitTestVisible" Value="{Binding HasContacts}"/>
                                         <Setter Property="Focusable" Value="False"/>
                                         <Setter Property="Template">
                                             <Setter.Value>

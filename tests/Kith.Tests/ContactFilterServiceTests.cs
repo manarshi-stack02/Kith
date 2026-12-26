@@ -86,11 +86,13 @@ public sealed class ContactFilterServiceTests
     }
 
     [Fact]
-    public void FilterContacts_EmptyQueryReturnsAllContactsInInputOrder()
+    public void FilterContacts_EmptyQueryReturnsAllContactsInAlphabeticalOrder()
     {
-        var first = new Contact { FullName = "Zoe" };
-        var second = new Contact { FullName = "Aarav" };
-        var contacts = new[] { first, second };
+        var zoe = new Contact { FullName = "Zoe" };
+        var number = new Contact { FullName = "100 Police" };
+        var manarshi = new Contact { FullName = "Manarshi" };
+        var aarav = new Contact { FullName = "Aarav" };
+        var contacts = new[] { zoe, number, manarshi, aarav };
 
         var matches = _service.FilterContacts(
             contacts,
@@ -98,7 +100,26 @@ public sealed class ContactFilterServiceTests
             AllCategories,
             AllCategories);
 
-        Assert.Equal(new[] { first, second }, matches);
+        Assert.Equal(new[] { aarav, manarshi, zoe, number }, matches);
+    }
+
+    [Fact]
+    public void FilterContacts_SearchResultsRemainAZSortedWithHashBucketLast()
+    {
+        var zoe = new Contact { FullName = "Zoe", Notes = "needle" };
+        var symbol = new Contact { FullName = "+91 Contact", Notes = "needle" };
+        var manarshi = new Contact { FullName = "Manarshi", Notes = "needle" };
+        var aarav = new Contact { FullName = "Aarav", Notes = "needle" };
+
+        var matches = _service.FilterContacts(
+            [zoe, symbol, manarshi, aarav],
+            "needle",
+            AllCategories,
+            AllCategories);
+
+        Assert.Equal(
+            new[] { aarav, manarshi, zoe, symbol },
+            matches);
     }
 
     [Fact]

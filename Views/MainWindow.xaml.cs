@@ -53,6 +53,7 @@ public partial class MainWindow : Window
     private bool _isSelectionMode;
     private bool _isUpdatingBulkSelection;
     private bool _isSettingsDrawerOpen;
+    private bool _isHelpDrawerOpen;
     private bool _isContactDrawerOpen;
     private Contact? _editingContact;
     private bool _hasPendingExternalChange;
@@ -69,6 +70,11 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         SettingsPanelControl.Initialize(_settingsService, _currentDbPath);
+        HelpPanelControl.CloseRequested += (_, _) => CloseHelpDrawer();
+        HelpPanelControl.CopyEmailRequested += (_, _) => CopyHelpEmail();
+        HelpPanelControl.CopyEulaRequested += (_, _) => CopyHelpEula();
+        HelpPanelControl.EmailSupportRequested += (_, _) =>
+            OpenExternal("mailto:adv.manarshi@gmail.com?subject=Kith%20Support");
         SettingsPanelControl.CloseRequested += (_, _) => CloseSettingsDrawer();
         SettingsPanelControl.OpenFolderRequested += (_, _) => BtnOpenFolder_Click(this, new RoutedEventArgs());
         SettingsPanelControl.OpenDatabaseRequested += (_, _) => BtnOpenDb_Click(this, new RoutedEventArgs());
@@ -109,10 +115,109 @@ public partial class MainWindow : Window
     private void BtnSettings_Click(object sender, RoutedEventArgs e) =>
         OpenSettingsDrawer();
 
+    private void BtnHelp_Click(object sender, RoutedEventArgs e) =>
+        OpenHelpDrawer();
+
+    private void OpenHelpDrawer()
+    {
+        if (_isHelpDrawerOpen)
+        {
+            CloseHelpDrawer();
+            return;
+        }
+
+        if (_isSettingsDrawerOpen)
+            CloseSettingsDrawer();
+        if (_isContactDrawerOpen)
+            CloseContactDrawer();
+
+        HelpPanelControl.ResetView();
+        _isHelpDrawerOpen = true;
+        HelpDrawerOverlay.Visibility = Visibility.Visible;
+        HelpDrawerOverlay.Opacity = 0;
+        HelpDrawerTranslate.X = 470;
+
+        var duration = TimeSpan.FromMilliseconds(230);
+        HelpDrawerOverlay.BeginAnimation(UIElement.OpacityProperty,
+            new DoubleAnimation(0, 1, duration));
+        HelpDrawerTranslate.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(470, 0, duration)
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+
+        Dispatcher.BeginInvoke(
+            DispatcherPriority.Input,
+            new Action(() =>
+            {
+                if (_isHelpDrawerOpen)
+                    HelpPanelControl.FocusSearchBox();
+            }));
+    }
+
+    private void CloseHelpDrawer()
+    {
+        if (!_isHelpDrawerOpen)
+            return;
+
+        var duration = TimeSpan.FromMilliseconds(190);
+        var slide = new DoubleAnimation(0, 470, duration)
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        var fade = new DoubleAnimation(1, 0, duration);
+        fade.Completed += (_, _) =>
+        {
+            HelpDrawerOverlay.Visibility = Visibility.Collapsed;
+            _isHelpDrawerOpen = false;
+            HelpPanelControl.ResetView();
+        };
+
+        HelpDrawerOverlay.BeginAnimation(UIElement.OpacityProperty, fade);
+        HelpDrawerTranslate.BeginAnimation(TranslateTransform.XProperty, slide);
+    }
+
+    private void HelpBackdrop_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        CloseHelpDrawer();
+    }
+
+    private void CopyHelpEmail()
+    {
+        try
+        {
+            Clipboard.SetText("adv.manarshi@gmail.com");
+            SetStatus("Support email copied to clipboard.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Could not copy support email: {ex.Message}", true);
+        }
+    }
+
+    private void CopyHelpEula()
+    {
+        try
+        {
+            Clipboard.SetText(HelpPanelControl.EulaText);
+            SetStatus("EULA text copied to clipboard.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Could not copy EULA text: {ex.Message}", true);
+        }
+    }
+
     private void OpenSettingsDrawer()
     {
         if (_isSettingsDrawerOpen)
             return;
+
+        if (_isHelpDrawerOpen)
+            CloseHelpDrawer();
+        if (_isContactDrawerOpen)
+            CloseContactDrawer();
 
         _isSettingsDrawerOpen = true;
         SettingsPanelControl.RefreshCustomCategories();
@@ -255,6 +360,23 @@ public partial class MainWindow : Window
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F1)
+        {
+            e.Handled = true;
+            if (_isHelpDrawerOpen)
+                CloseHelpDrawer();
+            else
+                OpenHelpDrawer();
+            return;
+        }
+
+        if (e.Key == Key.Escape && _isHelpDrawerOpen)
+        {
+            e.Handled = true;
+            CloseHelpDrawer();
+            return;
+        }
+
         if (e.Key == Key.Escape && _isSettingsDrawerOpen)
         {
             e.Handled = true;
@@ -670,6 +792,11 @@ public partial class MainWindow : Window
     {
         if (_isContactDrawerOpen)
             return;
+
+        if (_isHelpDrawerOpen)
+            CloseHelpDrawer();
+        if (_isSettingsDrawerOpen)
+            CloseSettingsDrawer();
 
         _editingContact = existing;
         var panel = new ContactPanel(GetExistingCategories(), _settingsService, existing);

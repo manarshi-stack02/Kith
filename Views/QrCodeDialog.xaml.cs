@@ -1,11 +1,11 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
-using Kith.Models;
-using Kith.Services;
+using Dex.Models;
+using Dex.Services;
 using Microsoft.Win32;
 
-namespace Kith.Views;
+namespace Dex.Views;
 
 public partial class QrCodeDialog : Window
 {

@@ -1,7 +1,7 @@
-<Window x:Class="Kith.Views.QuickSearchWindow"
+<Window x:Class="Dex.Views.QuickSearchWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Kith Quick Search"
+        Title="DEX Quick Search"
         Width="560"
         Height="520"
         MinWidth="560"
@@ -50,7 +50,7 @@
                     </Grid.ColumnDefinitions>
 
                     <Image Grid.Column="0"
-                           Source="/Assets/kith-icon.png"
+                           Source="/Assets/dex-icon.png"
                            Width="26"
                            Height="26"
                            Stretch="Uniform"
@@ -212,7 +212,7 @@
                     Padding="8,9,0,0"
                     BorderBrush="{DynamicResource BorderSubtle}"
                     BorderThickness="0,1,0,0">
-                <TextBlock Text="Enter: Copy Phone  ·  Ctrl+Enter: WhatsApp  ·  Shift+Enter: Open in Kith  ·  Esc: Close"
+                <TextBlock Text="Enter: Copy Phone  ·  Ctrl+Enter: WhatsApp  ·  Shift+Enter: Open in DEX  ·  Esc: Close"
                            Foreground="{DynamicResource TextSecondary}"
                            FontSize="10.5"
                            TextAlignment="Center"

@@ -3,11 +3,11 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
-using Kith.Helpers;
-using Kith.Models;
-using Kith.Services;
+using Dex.Helpers;
+using Dex.Models;
+using Dex.Services;
 
-namespace Kith.Views;
+namespace Dex.Views;
 
 public partial class QuickSearchWindow : Window
 {
@@ -16,7 +16,7 @@ public partial class QuickSearchWindow : Window
     private readonly ContactFilterService _filterService;
     private readonly Action<Contact> _copyContact;
     private readonly Action<Contact> _openWhatsApp;
-    private readonly Action<Contact> _openInKith;
+    private readonly Action<Contact> _openInDEX;
     private readonly ObservableCollection<Contact> _results = new();
 
     private List<Contact> _latestContacts = new();
@@ -26,12 +26,12 @@ public partial class QuickSearchWindow : Window
         ContactFilterService filterService,
         Action<Contact> copyContact,
         Action<Contact> openWhatsApp,
-        Action<Contact> openInKith)
+        Action<Contact> openInDEX)
     {
         _filterService = filterService;
         _copyContact = copyContact;
         _openWhatsApp = openWhatsApp;
-        _openInKith = openInKith;
+        _openInDEX = openInDEX;
 
         InitializeComponent();
         ResultsList.ItemsSource = _results;
@@ -152,7 +152,7 @@ public partial class QuickSearchWindow : Window
         else if ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift)
         {
             HideFromUser();
-            _openInKith(contact);
+            _openInDEX(contact);
         }
         else
         {

@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$RepoRoot = "",
-    [string]$Branch = "refactor/kith-architecture"
+    [string]$Branch = "refactor/dex-architecture"
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,24 +35,24 @@ if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($gitRoot)) {
 }
 $gitRoot = (Resolve-Path $gitRoot.Trim()).Path
 if (-not [string]::Equals($gitRoot, $RepoRoot, [StringComparison]::OrdinalIgnoreCase)) {
-    throw "Run this script from the Kith repository root. Resolved root: $gitRoot"
+    throw "Run this script from the DEX repository root. Resolved root: $gitRoot"
 }
 
 $remote = (& git -C $RepoRoot remote get-url origin).Trim()
-if ($LASTEXITCODE -ne 0 -or $remote -notmatch '(?i)github\.com[:/]manarshi-stack02/Kith(\.git)?$') {
-    throw "The origin remote is not manarshi-stack02/Kith. No changes were made."
+if ($LASTEXITCODE -ne 0 -or $remote -notmatch '(?i)github\.com[:/]manarshi-stack02/DEX(\.git)?$') {
+    throw "The origin remote is not manarshi-stack02/DEX. No changes were made."
 }
 
-$running = Get-Process -Name "Kith" -ErrorAction SilentlyContinue
+$running = Get-Process -Name "DEX" -ErrorAction SilentlyContinue
 if ($running) {
-    throw "Close KITH completely (including the system tray) before running this update."
+    throw "Close DEX completely (including the system tray) before running this update."
 }
 
 $parent = Split-Path $RepoRoot -Parent
-$backupRoot = Join-Path $parent "Kith-Backups"
+$backupRoot = Join-Path $parent "DEX-Backups"
 New-Item -ItemType Directory -Force -Path $backupRoot | Out-Null
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-$localBackup = Join-Path $backupRoot "Kith-Local-Full-Backup-$stamp"
+$localBackup = Join-Path $backupRoot "DEX-Local-Full-Backup-$stamp"
 
 $branchBefore = (& git -C $RepoRoot branch --show-current).Trim()
 $headBefore = (& git -C $RepoRoot rev-parse HEAD).Trim()
@@ -67,7 +67,7 @@ if ($copyCode -ge 8) {
 }
 
 @(
-    "KITH full local pre-update backup",
+    "DEX full local pre-update backup",
     "Created: $(Get-Date -Format o)",
     "Original folder: $RepoRoot",
     "Original branch: $branchBefore",
@@ -92,18 +92,18 @@ Write-Host "Synchronized to GitHub commit: $latestSha" -ForegroundColor Green
 Push-Location $RepoRoot
 try {
     Write-Host ""
-    Write-Host "Cleaning, restoring, building and testing KITH..." -ForegroundColor Cyan
-    Invoke-DotNet -DotNetArguments @("clean", "Kith.sln", "--configuration", "Release")
-    Invoke-DotNet -DotNetArguments @("restore", "Kith.sln")
-    Invoke-DotNet -DotNetArguments @("build", "Kith.sln", "--configuration", "Release", "--no-restore")
-    Invoke-DotNet -DotNetArguments @("test", "Kith.sln", "--configuration", "Release", "--no-build")
+    Write-Host "Cleaning, restoring, building and testing DEX..." -ForegroundColor Cyan
+    Invoke-DotNet -DotNetArguments @("clean", "Dex.sln", "--configuration", "Release")
+    Invoke-DotNet -DotNetArguments @("restore", "Dex.sln")
+    Invoke-DotNet -DotNetArguments @("build", "Dex.sln", "--configuration", "Release", "--no-restore")
+    Invoke-DotNet -DotNetArguments @("test", "Dex.sln", "--configuration", "Release", "--no-build")
 
     $publish = Join-Path $RepoRoot "artifacts\win-x64"
     if (Test-Path $publish) {
         Remove-Item -LiteralPath $publish -Recurse -Force
     }
     Invoke-DotNet -DotNetArguments @(
-        "publish", "Kith.csproj",
+        "publish", "Dex.csproj",
         "--configuration", "Release",
         "--runtime", "win-x64",
         "--self-contained", "false",
@@ -112,12 +112,12 @@ try {
         "--output", $publish
     )
 
-    if (-not (Test-Path (Join-Path $publish "Kith.exe"))) {
-        throw "Publish completed without producing Kith.exe."
+    if (-not (Test-Path (Join-Path $publish "DEX.exe"))) {
+        throw "Publish completed without producing DEX.exe."
     }
 
     $shortSha = $latestSha.Substring(0, 12)
-    $package = Join-Path $backupRoot "Kith-Complete-Backup-$shortSha"
+    $package = Join-Path $backupRoot "DEX-Complete-Backup-$shortSha"
     $sourcePackage = Join-Path $package "Source"
     $buildPackage = Join-Path $package "Windows-x64"
     if (Test-Path $package) {
@@ -134,8 +134,8 @@ try {
     Copy-Item -Path (Join-Path $publish "*") -Destination $buildPackage -Recurse -Force
 
     $manifest = @(
-        "Project: KITH - Local Excel Contacts",
-        "Repository: https://github.com/manarshi-stack02/Kith",
+        "Project: DEX - Local Excel Contacts",
+        "Repository: https://github.com/manarshi-stack02/DEX",
         "Branch: $Branch",
         "Commit: $latestSha",
         "Created: $(Get-Date -Format o)",
@@ -156,7 +156,7 @@ try {
     $hashLines | Set-Content -LiteralPath (Join-Path $package "SHA256SUMS.txt") -Encoding UTF8
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $zipPath = Join-Path $backupRoot "Kith-Complete-Backup-$shortSha-win-x64.zip"
+    $zipPath = Join-Path $backupRoot "DEX-Complete-Backup-$shortSha-win-x64.zip"
     if (Test-Path $zipPath) {
         Remove-Item -LiteralPath $zipPath -Force
     }
@@ -168,7 +168,7 @@ try {
     )
 
     Write-Host ""
-    Write-Host "KITH update and build completed successfully." -ForegroundColor Green
+    Write-Host "DEX update and build completed successfully." -ForegroundColor Green
     Write-Host "GitHub commit: $latestSha"
     Write-Host "Pre-update full backup: $localBackup"
     Write-Host "Updated source + Windows build: $package"

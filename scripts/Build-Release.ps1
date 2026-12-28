@@ -32,17 +32,17 @@ $publish = Join-Path $artifacts "publish"
 New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
 if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
 
-Write-Host "Restoring Kith..." -ForegroundColor Cyan
-dotnet restore ".\Kith.sln"
+Write-Host "Restoring DEX..." -ForegroundColor Cyan
+dotnet restore ".\Dex.sln"
 if ($LASTEXITCODE -ne 0) { throw "dotnet restore failed." }
 
 Write-Host "Running tests..." -ForegroundColor Cyan
-dotnet test ".\Kith.sln" -c Release --no-restore
-if ($LASTEXITCODE -ne 0) { throw "Kith tests failed. Release packaging stopped." }
+dotnet test ".\Dex.sln" -c Release --no-restore
+if ($LASTEXITCODE -ne 0) { throw "DEX tests failed. Release packaging stopped." }
 
 Write-Host "Publishing self-contained Windows x64 application..." -ForegroundColor Cyan
 $publishArgs = @(
-    "publish", ".\Kith.csproj", "-c", "Release", "-r", "win-x64",
+    "publish", ".\Dex.csproj", "-c", "Release", "-r", "win-x64",
     "--self-contained", "true",
     "-p:PublishSingleFile=false",
     "-p:Version=$Version",
@@ -53,18 +53,18 @@ $publishArgs = @(
 dotnet @publishArgs
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed." }
 
-$exe = Join-Path $publish "Kith.exe"
-if (-not (Test-Path $exe)) { throw "Publish output does not contain Kith.exe." }
+$exe = Join-Path $publish "DEX.exe"
+if (-not (Test-Path $exe)) { throw "Publish output does not contain DEX.exe." }
 
 Write-Host "Building Windows installer..." -ForegroundColor Cyan
-& $compilerPath "/DAppVersion=$Version" (Join-Path $repoRoot "installer\Kith.iss")
+& $compilerPath "/DAppVersion=$Version" (Join-Path $repoRoot "installer\DEX.iss")
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
 
-$installer = Join-Path $artifacts "Kith-v$Version-win-x64.exe"
+$installer = Join-Path $artifacts "DEX-v$Version-win-x64.exe"
 if (-not (Test-Path $installer)) { throw "Installer was not generated: $installer" }
 
 $hash = (Get-FileHash -Algorithm SHA256 $installer).Hash.ToLowerInvariant()
-Set-Content -Path (Join-Path $artifacts "SHA256SUMS.txt") -Value "$hash  Kith-v$Version-win-x64.exe" -Encoding ascii
+Set-Content -Path (Join-Path $artifacts "SHA256SUMS.txt") -Value "$hash  DEX-v$Version-win-x64.exe" -Encoding ascii
 
 Write-Host ""
 Write-Host "Release package created successfully:" -ForegroundColor Green

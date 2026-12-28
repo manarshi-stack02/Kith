@@ -1,6 +1,6 @@
-using Kith.Models;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 public enum DuplicateImportPolicy
 {

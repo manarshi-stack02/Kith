@@ -1,6 +1,6 @@
-using Kith.Models;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 /// <summary>
 /// Formats contacts for clipboard sharing. This service is UI-independent

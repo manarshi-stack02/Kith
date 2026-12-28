@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text;
-using Kith.Helpers;
-using Kith.Models;
+using Dex.Helpers;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 public sealed class DuplicateService
 {

@@ -1,7 +1,7 @@
-using Kith.Helpers;
-using Kith.Models;
+using Dex.Helpers;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 public sealed class ContactFilterService
 {

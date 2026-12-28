@@ -1,9 +1,9 @@
 using System.IO;
 using System.Globalization;
 using System.Text;
-using Kith.Models;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 public sealed record VCardImportResult(
     IReadOnlyList<Contact> Contacts,

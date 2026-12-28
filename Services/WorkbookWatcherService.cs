@@ -1,10 +1,10 @@
 using System.IO;
 using System.Security.Cryptography;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 /// <summary>
-/// Watches one workbook path and reports content changes made outside Kith.
+/// Watches one workbook path and reports content changes made outside Dex.
 /// This service deliberately has no WPF or dispatcher dependencies.
 /// </summary>
 public sealed class WorkbookWatcherService : IDisposable

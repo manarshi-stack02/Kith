@@ -1,10 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Kith.Models;
-using Kith.Services;
+using Dex.Models;
+using Dex.Services;
 
-namespace Kith.Views;
+namespace Dex.Views;
 
 /// <summary>
 /// Reusable in-window settings surface. The host owns layout and presentation;

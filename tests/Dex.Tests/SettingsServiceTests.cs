@@ -300,6 +300,11 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.False(service.AutoCheckForUpdates);
         Assert.Equal("manarshi-stack02/DEX", service.UpdateRepository);
         Assert.Equal("1.2.3", service.SkippedUpdateVersion);
+
+        using var migratedJson = JsonDocument.Parse(File.ReadAllText(_settingsPath));
+        Assert.Equal(
+            "manarshi-stack02/DEX",
+            migratedJson.RootElement.GetProperty("UpdateRepository").GetString());
     }
 
     [Fact]

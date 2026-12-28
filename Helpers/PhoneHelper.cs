@@ -1,6 +1,6 @@
-using Kith.Models;
+using Dex.Models;
 
-namespace Kith.Helpers;
+namespace Dex.Helpers;
 
 public static class PhoneHelper
 {

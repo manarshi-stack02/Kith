@@ -1,8 +1,8 @@
 using System.Windows;
-using Kith.Services;
-using Kith.Views;
+using Dex.Services;
+using Dex.Views;
 
-namespace Kith;
+namespace Dex;
 
 public partial class App : Application
 {

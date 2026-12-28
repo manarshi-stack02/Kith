@@ -2,10 +2,10 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 
-namespace Kith.Helpers;
+namespace Dex.Helpers;
 
 /// <summary>
-/// Applies the Kith ICO to the native WPF window and its window class.
+/// Applies the DEX ICO to the native WPF window and its window class.
 /// Windows may query either icon source when rendering the taskbar button.
 /// </summary>
 public static class WindowIconHelper
@@ -89,9 +89,9 @@ public static class WindowIconHelper
     {
         var candidates = new[]
         {
-            Path.Combine(AppContext.BaseDirectory, "Assets", "kith.ico"),
-            Path.Combine(AppContext.BaseDirectory, "kith.ico"),
-            Path.Combine(Environment.CurrentDirectory, "Assets", "kith.ico")
+            Path.Combine(AppContext.BaseDirectory, "Assets", "dex.ico"),
+            Path.Combine(AppContext.BaseDirectory, "dex.ico"),
+            Path.Combine(Environment.CurrentDirectory, "Assets", "dex.ico")
         };
 
         return candidates.FirstOrDefault(File.Exists);
@@ -100,7 +100,7 @@ public static class WindowIconHelper
     private static void LoadFromWpfResource()
     {
         var resource = Application.GetResourceStream(
-            new Uri("pack://application:,,,/Assets/kith.ico", UriKind.Absolute));
+            new Uri("pack://application:,,,/Assets/dex.ico", UriKind.Absolute));
 
         if (resource?.Stream is null)
             return;

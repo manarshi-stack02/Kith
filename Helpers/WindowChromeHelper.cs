@@ -2,9 +2,9 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using Kith.Models;
+using Dex.Models;
 
-namespace Kith.Helpers;
+namespace Dex.Helpers;
 
 /// <summary>Applies Windows 10/11 title-bar colors without requiring DWM support.</summary>
 public static class WindowChromeHelper

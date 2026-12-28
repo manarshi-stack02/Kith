@@ -1,8 +1,8 @@
 ﻿using System.Text;
-using Kith.Models;
-using Kith.Services;
+using Dex.Models;
+using Dex.Services;
 
-namespace Kith.Tests;
+namespace Dex.Tests;
 
 public sealed class CsvServiceTests : IDisposable
 {
@@ -13,7 +13,7 @@ public sealed class CsvServiceTests : IDisposable
     {
         _directory = Path.Combine(
             Path.GetTempPath(),
-            "Kith.Tests",
+            "Dex.Tests",
             Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(_directory);

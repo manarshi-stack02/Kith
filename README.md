@@ -1,18 +1,18 @@
-# Kith
+# DEX
 
 A Windows desktop contact manager built with C# WPF (.NET 11) and ClosedXML. Excel workbooks are the local data store.
 
 ## Development and local Windows build
 
-Develop and verify Kith on Windows 11 using Visual Studio or VS Code. The WPF desktop application must be launched and visually tested on Windows.
+Develop and verify DEX on Windows 11 using Visual Studio or VS Code. The WPF desktop application must be launched and visually tested on Windows.
 
 Run these commands from the repository root in PowerShell:
 
 ```powershell
-dotnet restore Kith.sln
-dotnet build Kith.sln --configuration Release
-dotnet test Kith.sln --configuration Release
-dotnet run --project Kith.csproj
+dotnet restore Dex.sln
+dotnet build Dex.sln --configuration Release
+dotnet test Dex.sln --configuration Release
+dotnet run --project Dex.csproj
 ```
 
 GitHub Actions remains an optional CI safety net for pushes and pull requests. It is not a substitute for the local Windows UI smoke test.
@@ -21,11 +21,11 @@ GitHub Actions remains an optional CI safety net for pushes and pull requests. I
 
 On first Windows launch, the application creates:
 
-`Documents/Kith/Contacts.xlsx`
+`Documents/DEX/Contacts.xlsx`
 
 The last opened workbook is remembered under:
 
-`%LocalAppData%/Kith/last_db.txt`
+`%LocalAppData%/DEX/last_db.txt`
 
 **Important:** Save operations rewrite the selected workbook with a dedicated `Contacts` worksheet. Use a dedicated contacts workbook, not a multi-sheet workbook that must be preserved.
 
@@ -58,8 +58,8 @@ Codespaces is a Linux development environment. It is suitable for source editing
 Clone the repository once:
 
 ```powershell
-git clone https://github.com/manarshi-stack02/Kith.git
-cd Kith
+git clone https://github.com/manarshi-stack02/Dex.git
+cd DEX
 code .
 ```
 
@@ -97,15 +97,15 @@ When returning to the office, run `git pull --rebase origin main` in Codespaces 
 
 ## Phone contact import/export
 
-Kith can import `.vcf` vCard files from common Android, Samsung, Google Contacts and iOS exports. It also exports one or all contacts as vCard 3.0 files. Imports use the same duplicate review and merge controls as CSV imports.
+DEX can import `.vcf` vCard files from common Android, Samsung, Google Contacts and iOS exports. It also exports one or all contacts as vCard 3.0 files. Imports use the same duplicate review and merge controls as CSV imports.
 
 ## QR contact sharing
 
-Select a contact and use **QR Card** / **Show QR** to display a camera-scannable contact card. The QR contains a compact vCard payload. You can copy the QR image, save it as PNG, or export the contact as `.vcf`. QR modules remain dark on a white background in every Kith theme for reliable phone scanning.
+Select a contact and use **QR Card** / **Show QR** to display a camera-scannable contact card. The QR contains a compact vCard payload. You can copy the QR image, save it as PNG, or export the contact as `.vcf`. QR modules remain dark on a white background in every DEX theme for reliable phone scanning.
 
 ## Windows installer and releases
 
-Kith is distributed as a per-user Windows x64 installer built with Inno Setup 6. No installer-related NuGet packages are added to the application.
+DEX is distributed as a per-user Windows x64 installer built with Inno Setup 6. No installer-related NuGet packages are added to the application.
 
 ### Install Inno Setup
 
@@ -123,26 +123,26 @@ The script restores the solution, runs all tests, publishes the self-contained s
 
 Release files are generated in `artifacts\`:
 
-- `Kith-v1.0.0-win-x64.exe` — the actual Windows setup installer (not a portable app executable).
+- `DEX-v1.0.0-win-x64.exe` — the actual Windows setup installer (not a portable app executable).
 - `SHA256SUMS.txt` — checksum for the installer.
 
 ### Publish a release manually
 
 1. Open the repository's GitHub Releases page.
 2. Create a release with tag `v1.0.0`.
-3. Upload `Kith-v1.0.0-win-x64.exe` and `SHA256SUMS.txt` from `artifacts\`.
+3. Upload `DEX-v1.0.0-win-x64.exe` and `SHA256SUMS.txt` from `artifacts\`.
 4. Publish the release.
 
-Do not upload the raw `artifacts\publish\Kith.exe` as the release EXE. The in-app updater expects the release EXE to be the Inno Setup installer and launches it after SHA-256 verification.
+Do not upload the raw `artifacts\publish\Dex.exe` as the release EXE. The in-app updater expects the release EXE to be the Inno Setup installer and launches it after SHA-256 verification.
 
 ### Installation and upgrade behaviour
 
-- Installs machine-wide under `C:\Program Files\Kith`; Windows administrator approval (UAC) is required.
+- Installs machine-wide under `C:\Program Files\DEX`; Windows administrator approval (UAC) is required.
 - Creates a Start Menu shortcut and offers an optional Desktop shortcut.
-- Registers Kith in Windows Apps / Installed Apps for normal uninstall support.
+- Registers DEX in Windows Apps / Installed Apps for normal uninstall support.
 - Reinstalling a newer version uses the same stable installer AppId and installation directory.
-- The installer writes application files under `C:\Program Files\Kith`. Contacts workbooks in Documents or elsewhere and settings under `%LOCALAPPDATA%\Kith\` are separate and are not removed by upgrades or uninstall.
+- The installer writes application files under `C:\Program Files\DEX`. Contacts workbooks in Documents or elsewhere and settings under `%LOCALAPPDATA%\DEX\` are separate and are not removed by upgrades or uninstall.
 
 ### First release compatibility
 
-The previous `Kith-v1.0.0-win-x64.exe` was a portable application executable, not a setup installer. Publish the next version with the installer package so users receive the proper setup experience. Existing portable users can install the new setup version; their workbook and settings locations remain separate from the application folder.
+The previous `DEX-v1.0.0-win-x64.exe` was a portable application executable, not a setup installer. Publish the next version with the installer package so users receive the proper setup experience. Existing portable users can install the new setup version; their workbook and settings locations remain separate from the application folder.

@@ -7,7 +7,7 @@
       "command": "dotnet",
       "args": [
         "restore",
-        "Kith.csproj"
+        "Dex.csproj"
       ],
       "problemMatcher": []
     },
@@ -17,7 +17,7 @@
       "command": "dotnet",
       "args": [
         "build",
-        "Kith.csproj",
+        "Dex.csproj",
         "--configuration",
         "Release"
       ],
@@ -34,7 +34,7 @@
       "args": [
         "run",
         "--project",
-        "Kith.csproj"
+        "Dex.csproj"
       ],
       "problemMatcher": []
     },
@@ -44,7 +44,7 @@
       "command": "dotnet",
       "args": [
         "publish",
-        "Kith.csproj",
+        "Dex.csproj",
         "--configuration",
         "Release",
         "--runtime",

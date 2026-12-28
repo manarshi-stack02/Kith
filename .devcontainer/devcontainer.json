@@ -1,6 +1,6 @@
 
 {
-  "name": "Kith - Local Excel Contacts Manager",
+  "name": "DEX - Local Excel Contacts Manager",
   "image": "mcr.microsoft.com/devcontainers/dotnet:1-8.0-bookworm",
   "remoteEnv": {
     "DOTNET_ROOT": "${containerEnv:HOME}/.dotnet",

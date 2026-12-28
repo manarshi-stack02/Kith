@@ -24,28 +24,28 @@ jobs:
           dotnet-version: 11.0.x
 
       - name: Restore solution
-        run: dotnet restore Kith.sln
+        run: dotnet restore Dex.sln
 
       - name: Build solution
-        run: dotnet build Kith.sln --configuration Release --no-restore
+        run: dotnet build Dex.sln --configuration Release --no-restore
 
       - name: Run unit tests
-        run: dotnet test Kith.sln --configuration Release
+        run: dotnet test Dex.sln --configuration Release
 
       - name: Publish Windows application
-        run: dotnet publish Kith.csproj --configuration Release --runtime win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output artifacts/win-x64
+        run: dotnet publish Dex.csproj --configuration Release --runtime win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output artifacts/win-x64
 
       - name: Package complete source and Windows build backup
         shell: pwsh
         run: |
           $sha = "${{ github.sha }}"
           $shortSha = $sha.Substring(0, 12)
-          $stage = "artifacts/backup/Kith-$shortSha"
+          $stage = "artifacts/backup/DEX-$shortSha"
           $source = Join-Path $stage "Source"
           $build = Join-Path $stage "Windows-x64"
           New-Item -ItemType Directory -Force -Path $source, $build | Out-Null
 
-          $sourceArchive = "artifacts/backup/Kith-source-$shortSha.zip"
+          $sourceArchive = "artifacts/backup/DEX-source-$shortSha.zip"
           git archive --format=zip --output=$sourceArchive HEAD
           if ($LASTEXITCODE -ne 0) { throw "Could not create source archive." }
           Expand-Archive -LiteralPath $sourceArchive -DestinationPath $source -Force
@@ -54,7 +54,7 @@ jobs:
           Copy-Item -Path "artifacts/win-x64/*" -Destination $build -Recurse -Force
 
           $manifest = @(
-            "Project: KITH - Local Excel Contacts",
+            "Project: DEX - Local Excel Contacts",
             "Repository: ${{ github.repository }}",
             "Branch/ref: ${{ github.ref_name }}",
             "Commit: $sha",
@@ -74,7 +74,7 @@ jobs:
           }
           Set-Content -LiteralPath (Join-Path $stage "SHA256SUMS.txt") -Value $hashLines -Encoding UTF8
 
-          $archive = "artifacts/Kith-Complete-Backup-$shortSha-win-x64.zip"
+          $archive = "artifacts/DEX-Complete-Backup-$shortSha-win-x64.zip"
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           [System.IO.Compression.ZipFile]::CreateFromDirectory(
             (Resolve-Path $stage).Path,
@@ -84,12 +84,12 @@ jobs:
           )
           if (-not (Test-Path $archive)) { throw "Complete backup ZIP was not created." }
 
-      - name: Upload complete KITH backup
+      - name: Upload complete DEX backup
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/refactor/'))
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: Kith-Complete-Backup-${{ github.sha }}
-          path: artifacts/Kith-Complete-Backup-*-win-x64.zip
+          name: DEX-Complete-Backup-${{ github.sha }}
+          path: artifacts/DEX-Complete-Backup-*-win-x64.zip
           if-no-files-found: error
           retention-days: 90

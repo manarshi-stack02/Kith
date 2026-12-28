@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 /// <summary>
 /// Normalizes profile images for compact, reliable storage inside an Excel
@@ -79,7 +79,7 @@ public sealed class ProfilePhotoService
         catch (Exception ex)
         {
             throw new InvalidDataException(
-                "Kith could not read this photo. Try another JPG, PNG, WebP or BMP image.",
+                "DEX could not read this photo. Try another JPG, PNG, WebP or BMP image.",
                 ex);
         }
     }
@@ -145,7 +145,7 @@ public sealed class ProfilePhotoService
         catch (Exception ex)
         {
             throw new InvalidDataException(
-                "Kith could not decode this image. The file may be damaged or use an unsupported image codec.",
+                "DEX could not decode this image. The file may be damaged or use an unsupported image codec.",
                 ex);
         }
     }

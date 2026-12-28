@@ -1,7 +1,7 @@
-using Kith.Models;
+using Dex.Models;
 using QRCoder;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 /// <summary>Creates camera-friendly QR PNG images for contact sharing.</summary>
 public sealed class QrCodeService

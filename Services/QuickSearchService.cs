@@ -1,6 +1,6 @@
-using Kith.Models;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 /// <summary>
 /// Pure contact-value selection helpers used by the Quick Search UI.

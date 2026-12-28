@@ -5,9 +5,9 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
-using Kith.Models;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 public sealed class TrayIconService : IDisposable
 {
@@ -49,7 +49,7 @@ public sealed class TrayIconService : IDisposable
         (_iconHandle, _ownsIconHandle) = LoadTrayIcon();
         _taskbarCreatedMessage = RegisterWindowMessage("TaskbarCreated");
 
-        var parameters = new HwndSourceParameters("Kith.TrayMessageWindow")
+        var parameters = new HwndSourceParameters("Dex.TrayMessageWindow")
         {
             Width = 0,
             Height = 0,
@@ -70,7 +70,7 @@ public sealed class TrayIconService : IDisposable
             uFlags = NifMessage | NifIcon | NifTip,
             uCallbackMessage = TrayCallbackMessage,
             hIcon = _iconHandle,
-            szTip = "Kith — Local Excel Contacts",
+            szTip = "DEX — Local Contacts",
             szInfo = string.Empty,
             szInfoTitle = string.Empty
         };
@@ -91,8 +91,8 @@ public sealed class TrayIconService : IDisposable
 
         var data = _notifyData;
         data.uFlags |= NifInfo;
-        data.szInfoTitle = "Kith";
-        data.szInfo = "Kith is running in the system tray. Press Ctrl+Alt+K anytime.";
+        data.szInfoTitle = "DEX";
+        data.szInfo = "DEX is running in the system tray. Press Ctrl+Alt+D anytime.";
         data.uTimeoutOrVersion = 3500;
         data.dwInfoFlags = NiifInfo;
         _ = Shell_NotifyIcon(NimModify, ref data);
@@ -104,7 +104,7 @@ public sealed class TrayIconService : IDisposable
         data.uFlags = NifMessage | NifIcon | NifTip;
         data.hWnd = _messageWindow.Handle;
         data.hIcon = _iconHandle;
-        data.szTip = "Kith — Local Excel Contacts";
+        data.szTip = "DEX — Local Contacts";
         _ = Shell_NotifyIcon(NimAdd, ref data);
         _notifyData = data;
     }
@@ -124,10 +124,10 @@ public sealed class TrayIconService : IDisposable
         menu.SetResourceReference(Control.BorderBrushProperty, "BorderStrong");
 
         var quickSearch = CreateMenuItem(
-            "Quick Search (Ctrl+Alt+K)",
+            "Quick Search (Ctrl+Alt+D)",
             (_, _) => QuickSearchRequested?.Invoke(this, EventArgs.Empty));
         var open = CreateMenuItem(
-            "Open Kith",
+            "Open DEX",
             (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty));
         open.FontWeight = FontWeights.SemiBold;
 
@@ -135,7 +135,7 @@ public sealed class TrayIconService : IDisposable
             "Add Contact",
             (_, _) => AddContactRequested?.Invoke(this, EventArgs.Empty));
         var exit = CreateMenuItem(
-            "Exit Kith",
+            "Exit DEX",
             (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
 
         menu.Items.Add(quickSearch);
@@ -244,14 +244,14 @@ public sealed class TrayIconService : IDisposable
 
     private static (IntPtr Handle, bool Owned) LoadTrayIcon()
     {
-        // The project copies this multi-resolution ICO beside Kith.exe.
+        // The project copies this multi-resolution ICO beside Dex.exe.
         // LoadImage lets Windows select the best matching 32x32 frame,
         // including PNG-backed ICO entries, instead of manually extracting
         // a 256x256 frame and constructing an HICON from raw bytes.
         var outputIconPath = Path.Combine(
             AppContext.BaseDirectory,
             "Assets",
-            "kith.ico");
+            "dex.ico");
 
         var handle = TryLoadIconFile(outputIconPath);
         if (handle != IntPtr.Zero)
@@ -263,13 +263,13 @@ public sealed class TrayIconService : IDisposable
         try
         {
             var resource = Application.GetResourceStream(
-                new Uri("pack://application:,,,/Assets/kith.ico", UriKind.Absolute));
+                new Uri("pack://application:,,,/Assets/dex.ico", UriKind.Absolute));
 
             if (resource?.Stream is { } stream)
             {
                 temporaryIconPath = Path.Combine(
                     Path.GetTempPath(),
-                    $"Kith-Tray-{Guid.NewGuid():N}.ico");
+                    $"DEX-Tray-{Guid.NewGuid():N}.ico");
 
                 using (stream)
                 using (var file = File.Create(temporaryIconPath))
@@ -283,7 +283,7 @@ public sealed class TrayIconService : IDisposable
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine(
-                $"Kith tray ICO resource could not be loaded: {ex}");
+                $"DEX tray ICO resource could not be loaded: {ex}");
         }
         finally
         {
@@ -299,16 +299,16 @@ public sealed class TrayIconService : IDisposable
                 }
                 catch (UnauthorizedAccessException)
                 {
-                    // Do not prevent Kith from starting if cleanup is blocked.
+                    // Do not prevent DEX from starting if cleanup is blocked.
                 }
             }
         }
 
         System.Diagnostics.Debug.WriteLine(
-            $"Kith custom tray icon could not be loaded from '{outputIconPath}'. " +
+            $"DEX custom tray icon could not be loaded from '{outputIconPath}'. " +
             $"Win32 error: {Marshal.GetLastWin32Error()}.");
 
-        // Last-resort fallback. The normal path above must use Kith's ICO.
+        // Last-resort fallback. The normal path above must use DEX's ICO.
         return (LoadIcon(IntPtr.Zero, new IntPtr(32512)), false);
     }
 

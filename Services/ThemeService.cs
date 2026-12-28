@@ -1,10 +1,10 @@
 using System.Windows;
-using Kith.Helpers;
-using Kith.Models;
+using Dex.Helpers;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
-/// <summary>Swaps Kith's active theme dictionary and updates open window title bars.</summary>
+/// <summary>Swaps DEX's active theme dictionary and updates open window title bars.</summary>
 public sealed class ThemeService
 {
     public event Action<AppTheme>? ThemeChanged;
@@ -19,7 +19,7 @@ public sealed class ThemeService
         var activeIndex = -1;
         for (var index = 0; index < merged.Count; index++)
         {
-            if (IsKithThemeSource(merged[index].Source?.OriginalString))
+            if (IsDEXThemeSource(merged[index].Source?.OriginalString))
             { activeIndex = index; break; }
         }
         var currentSource = activeIndex >= 0 ? merged[activeIndex].Source?.OriginalString : null;
@@ -56,7 +56,7 @@ public sealed class ThemeService
         return new Uri($"/Themes/{filename}", UriKind.Relative);
     }
 
-    private static bool IsKithThemeSource(string? source) => source is not null &&
+    private static bool IsDEXThemeSource(string? source) => source is not null &&
         (source.EndsWith("/Themes/WarmPaperTheme.xaml", StringComparison.OrdinalIgnoreCase) ||
          source.EndsWith("/Themes/EspressoDarkTheme.xaml", StringComparison.OrdinalIgnoreCase) ||
          source.EndsWith("/Themes/ObsidianCopperTheme.xaml", StringComparison.OrdinalIgnoreCase));

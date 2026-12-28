@@ -66,14 +66,14 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           $output = "artifacts/win-x64"
-          $exe = Join-Path $output "Dex.exe"
+          $exe = Join-Path $output "DEX.exe"
           if (-not (Test-Path $exe)) {
-            throw "Single-file publish did not produce Dex.exe."
+            throw "Single-file publish did not produce DEX.exe."
           }
 
           $stage = "artifacts/package"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item $exe (Join-Path $stage "Dex.exe")
+          Copy-Item $exe (Join-Path $stage "DEX.exe")
           Copy-Item "README.md" (Join-Path $stage "README.md")
 
           $zip = "artifacts/DEX-v$env:VERSION-win-x64.zip"

@@ -4,7 +4,7 @@
 
 #define AppName "DEX"
 #define AppPublisher "Manarshi Kumar Roy"
-#define AppExeName "Dex.exe"
+#define AppExeName "DEX.exe"
 
 [Setup]
 AppId={{A8D9B6C4-4F7A-4B3D-9B62-2C8A9B5D1E71}

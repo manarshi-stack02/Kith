@@ -1,7 +1,7 @@
-using Kith.Models;
-using Kith.Services;
+using Dex.Models;
+using Dex.Services;
 
-namespace Kith.Tests;
+namespace Dex.Tests;
 
 public sealed class ContactStoreServiceTests
 {

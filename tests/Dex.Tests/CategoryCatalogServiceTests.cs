@@ -1,6 +1,6 @@
-using Kith.Services;
+using Dex.Services;
 
-namespace Kith.Tests;
+namespace Dex.Tests;
 
 public sealed class CategoryCatalogServiceTests
 {

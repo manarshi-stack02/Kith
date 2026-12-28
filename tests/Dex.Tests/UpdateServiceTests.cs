@@ -2,13 +2,26 @@ using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
-using Kith.Models;
-using Kith.Services;
+using Dex.Models;
+using Dex.Services;
 
-namespace Kith.Tests;
+namespace Dex.Tests;
 
 public sealed class UpdateServiceTests
 {
+    [Theory]
+    [InlineData("DEX-v1.0.5-win-x64.exe", true)]
+    [InlineData("dex-v2.0.0-win-x64.exe", true)]
+    [InlineData("DEX-v1.0.5.zip", false)]
+    [InlineData("Kith-v1.0.5-win-x64.exe", false)]
+    [InlineData("setup.exe", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsDexInstallerAssetName_MatchesVersionedWindowsInstaller(string? assetName, bool expected)
+    {
+        Assert.Equal(expected, UpdateService.IsDexInstallerAssetName(assetName));
+    }
+
     [Theory]
     [InlineData("1.0.0", "v1.0.1", true)]
     [InlineData("1.2.0", "v1.10.0", true)]
@@ -32,12 +45,12 @@ public sealed class UpdateServiceTests
         const string hashA = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
         const string hashB = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
         const string hashC = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
-        var content = $"{hashA}  Kith-v1.0.1-win-x64.exe\n{hashB} *./artifacts/Kith-v1.0.2-win-x64.exe\nSHA256 {hashC} C:\\build\\Kith-v1.0.3-win-x64.exe";
-        Assert.Equal(hashA, UpdateService.ParseExpectedSha256(content, "kith-v1.0.1-win-x64.exe"));
-        Assert.Equal(hashB, UpdateService.ParseExpectedSha256(content, "Kith-v1.0.2-win-x64.exe"));
-        Assert.Equal(hashC, UpdateService.ParseExpectedSha256(content, "Kith-v1.0.3-win-x64.exe"));
-        var formattedList = $"Algorithm : SHA256\nHash : {hashC}\nPath : C:\\build\\Kith-v1.0.3-win-x64.exe";
-        Assert.Equal(hashC, UpdateService.ParseExpectedSha256(formattedList, "Kith-v1.0.3-win-x64.exe"));
+        var content = $"{hashA}  DEX-v1.0.1-win-x64.exe\n{hashB} *./artifacts/DEX-v1.0.2-win-x64.exe\nSHA256 {hashC} C:\\build\\DEX-v1.0.3-win-x64.exe";
+        Assert.Equal(hashA, UpdateService.ParseExpectedSha256(content, "dex-v1.0.1-win-x64.exe"));
+        Assert.Equal(hashB, UpdateService.ParseExpectedSha256(content, "DEX-v1.0.2-win-x64.exe"));
+        Assert.Equal(hashC, UpdateService.ParseExpectedSha256(content, "DEX-v1.0.3-win-x64.exe"));
+        var formattedList = $"Algorithm : SHA256\nHash : {hashC}\nPath : C:\\build\\DEX-v1.0.3-win-x64.exe";
+        Assert.Equal(hashC, UpdateService.ParseExpectedSha256(formattedList, "DEX-v1.0.3-win-x64.exe"));
         Assert.Null(UpdateService.ParseExpectedSha256(content, "missing.exe"));
     }
 
@@ -49,7 +62,7 @@ public sealed class UpdateServiceTests
         var service = new UpdateService(new HttpClient(handler));
         var result = await service.CheckForUpdateAsync("owner/repo");
         Assert.True(result.IsUpdateAvailable);
-        Assert.Equal("Kith-v" + NextVersion(version) + "-win-x64.exe", result.Update!.ExeAssetName);
+        Assert.Equal("DEX-v" + NextVersion(version) + "-win-x64.exe", result.Update!.ExeAssetName);
         Assert.NotNull(result.Update.ChecksumsDownloadUrl);
     }
 
@@ -87,17 +100,17 @@ public sealed class UpdateServiceTests
     [Fact]
     public async Task DownloadAndVerifyUpdateAsync_WritesFileWhenChecksumMatches()
     {
-        var bytes = Encoding.UTF8.GetBytes("verified Kith update");
+        var bytes = Encoding.UTF8.GetBytes("verified DEX update");
         var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
         var handler = new StubHandler(request =>
         {
             if (request.RequestUri!.AbsoluteUri.EndsWith("SHA256SUMS.txt"))
                 return new HttpResponseMessage(HttpStatusCode.OK)
-                { Content = new StringContent($"{hash}  Kith-v9.9.9-win-x64.exe") };
+                { Content = new StringContent($"{hash}  DEX-v9.9.9-win-x64.exe") };
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
         });
         var service = new UpdateService(new HttpClient(handler));
-        var info = TestUpdate("Kith-v9.9.9-win-x64.exe");
+        var info = TestUpdate("DEX-v9.9.9-win-x64.exe");
         var path = await service.DownloadAndVerifyUpdateAsync(info);
         try { Assert.Equal(bytes, await File.ReadAllBytesAsync(path)); }
         finally { if (File.Exists(path)) File.Delete(path); }
@@ -112,26 +125,26 @@ public sealed class UpdateServiceTests
         {
             if (request.RequestUri!.AbsoluteUri.EndsWith("SHA256SUMS.txt"))
                 return new HttpResponseMessage(HttpStatusCode.OK)
-                { Content = new StringContent($"{expected}  Kith-v9.9.9-win-x64.exe") };
+                { Content = new StringContent($"{expected}  DEX-v9.9.9-win-x64.exe") };
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
         });
         var service = new UpdateService(new HttpClient(handler));
-        var info = TestUpdate("Kith-v9.9.9-win-x64.exe");
-        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kith", "Updates");
+        var info = TestUpdate("DEX-v9.9.9-win-x64.exe");
+        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DEX", "Updates");
         var temporary = Path.Combine(directory, info.ExeAssetName + ".download");
         await Assert.ThrowsAsync<InvalidDataException>(() => service.DownloadAndVerifyUpdateAsync(info));
         Assert.False(File.Exists(temporary));
     }
 
     [Fact]
-    public void CanSelfReplaceCurrentExecutable_RejectsDotnetAndAllowsWritableKithExe()
+    public void CanSelfReplaceCurrentExecutable_RejectsDotnetAndAllowsWritableDEXExe()
     {
         Assert.False(UpdateService.CanSelfReplaceCurrentExecutable(@"C:\Program Files\dotnet\dotnet.exe"));
-        var directory = Path.Combine(Path.GetTempPath(), "Kith.UpdateTests", Guid.NewGuid().ToString("N"));
+        var directory = Path.Combine(Path.GetTempPath(), "DEX.UpdateTests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {
-            var exe = Path.Combine(directory, "Kith.exe");
+            var exe = Path.Combine(directory, "DEX.exe");
             File.WriteAllText(exe, "placeholder");
             Assert.True(UpdateService.CanSelfReplaceCurrentExecutable(exe));
         }
@@ -140,7 +153,7 @@ public sealed class UpdateServiceTests
 
     private static UpdateInfo TestUpdate(string asset) =>
         new("1.0.0", "9.9.9", "v9.9.9", "https://github.com/owner/repo/releases/tag/v9.9.9",
-            "Kith 9.9.9", "https://download.test/Kith.exe", asset,
+            "DEX 9.9.9", "https://download.test/DEX.exe", asset,
             "https://download.test/SHA256SUMS.txt", 0);
 
     private static string NextVersion(string version)
@@ -150,7 +163,7 @@ public sealed class UpdateServiceTests
     }
 
     private static string ReleaseJson(string tag, bool draft = false, bool prerelease = false) =>
-        $$"""{"tag_name":"v{{tag}}","name":"Kith {{tag}}","html_url":"https://github.com/owner/repo/releases/tag/v{{tag}}","draft":{{draft.ToString().ToLowerInvariant()}},"prerelease":{{prerelease.ToString().ToLowerInvariant()}},"assets":[{"name":"Kith-v{{tag}}-win-x64.exe","browser_download_url":"https://download.test/Kith-v{{tag}}-win-x64.exe","size":123},{"name":"SHA256SUMS.txt","browser_download_url":"https://download.test/SHA256SUMS.txt","size":80}]}""";
+        $$"""{"tag_name":"v{{tag}}","name":"DEX {{tag}}","html_url":"https://github.com/owner/repo/releases/tag/v{{tag}}","draft":{{draft.ToString().ToLowerInvariant()}},"prerelease":{{prerelease.ToString().ToLowerInvariant()}},"assets":[{"name":"DEX-v{{tag}}-win-x64.exe","browser_download_url":"https://download.test/DEX-v{{tag}}-win-x64.exe","size":123},{"name":"SHA256SUMS.txt","browser_download_url":"https://download.test/SHA256SUMS.txt","size":80}]}""";
 
     private static HttpResponseMessage Json(HttpStatusCode status, string value) =>
         new(status) { Content = new StringContent(value, Encoding.UTF8, "application/json") };

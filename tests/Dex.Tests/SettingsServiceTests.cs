@@ -1,8 +1,8 @@
 using System.Text.Json;
-using Kith.Services;
-using Kith.Models;
+using Dex.Services;
+using Dex.Models;
 
-namespace Kith.Tests;
+namespace Dex.Tests;
 
 public sealed class SettingsServiceTests : IDisposable
 {
@@ -11,23 +11,26 @@ public sealed class SettingsServiceTests : IDisposable
     private readonly string _defaultDatabasePath;
     private readonly string _legacySettingsPath;
     private readonly string _legacyDatabasePath;
+    private readonly string _legacyJsonSettingsPath;
 
     public SettingsServiceTests()
     {
         _directory = Path.Combine(
             Path.GetTempPath(),
-            "Kith.Tests",
+            "Dex.Tests",
             Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(_directory);
 
-        _settingsPath = Path.Combine(_directory, "Kith", "settings.json");
+        _settingsPath = Path.Combine(_directory, "DEX", "settings.json");
         _defaultDatabasePath = Path.Combine(
-            _directory, "Kith", "Contacts.xlsx");
+            _directory, "DEX", "Contacts.xlsx");
         _legacySettingsPath = Path.Combine(
             _directory, "LocalExcelContacts", "last_db.txt");
         _legacyDatabasePath = Path.Combine(
             _directory, "LocalExcelContacts", "Contacts.xlsx");
+        _legacyJsonSettingsPath = Path.Combine(
+            _directory, "Kith", "settings.json");
     }
 
     [Fact]
@@ -86,7 +89,7 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
-    public void LoadLastDatabasePath_WhenSettingsAreMissing_ReturnsKithDefault()
+    public void LoadLastDatabasePath_WhenSettingsAreMissing_ReturnsDexDefault()
     {
         var service = CreateService();
 
@@ -239,16 +242,16 @@ public sealed class SettingsServiceTests : IDisposable
     {
         var service = CreateService();
         Assert.True(service.AutoCheckForUpdates);
-        Assert.Equal("manarshi-stack02/Kith", service.UpdateRepository);
+        Assert.Equal("manarshi-stack02/DEX", service.UpdateRepository);
         Assert.Equal(string.Empty, service.SkippedUpdateVersion);
 
         service.AutoCheckForUpdates = false;
-        service.UpdateRepository = "example/Kith-Releases";
+        service.UpdateRepository = "example/custom-releases";
         service.SkippedUpdateVersion = "1.2.3";
 
         var reloaded = CreateService();
         Assert.False(reloaded.AutoCheckForUpdates);
-        Assert.Equal("example/Kith-Releases", reloaded.UpdateRepository);
+        Assert.Equal("example/custom-releases", reloaded.UpdateRepository);
         Assert.Equal("1.2.3", reloaded.SkippedUpdateVersion);
     }
 
@@ -260,7 +263,75 @@ public sealed class SettingsServiceTests : IDisposable
     {
         var service = CreateService();
         service.UpdateRepository = repository;
-        Assert.Equal("manarshi-stack02/Kith", service.UpdateRepository);
+        Assert.Equal("manarshi-stack02/DEX", service.UpdateRepository);
+    }
+
+    [Fact]
+    public void LegacySettingsJson_MigratesOnceAndPreservesUserPreferences()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_legacyJsonSettingsPath)!);
+        var legacyWorkbook = Path.Combine(_directory, "Legacy", "Contacts.xlsx");
+        var legacyRepository = $"manarshi-stack02/{Path.GetFileName(Path.GetDirectoryName(_legacyJsonSettingsPath))}";
+        var legacyDocument = new
+        {
+            LastDatabasePath = legacyWorkbook,
+            MinimizeToTrayOnClose = false,
+            Theme = AppTheme.ObsidianCopper.ToString(),
+            CustomCategories = new[] { "Property Client", "Referral" },
+            DefaultIsdIso2 = "GB",
+            LastShareFormat = ContactShareFormat.FullDetails.ToString(),
+            AutoCheckForUpdates = false,
+            UpdateRepository = legacyRepository,
+            SkippedUpdateVersion = "1.2.3"
+        };
+        var legacyJson = JsonSerializer.Serialize(legacyDocument);
+        File.WriteAllText(_legacyJsonSettingsPath, legacyJson);
+
+        var service = CreateService();
+
+        Assert.True(File.Exists(_settingsPath));
+        Assert.Equal(legacyJson, File.ReadAllText(_legacyJsonSettingsPath));
+        Assert.Equal(legacyWorkbook, service.LoadLastDatabasePath());
+        Assert.False(service.MinimizeToTrayOnClose);
+        Assert.Equal(AppTheme.ObsidianCopper, service.Theme);
+        Assert.Equal(new[] { "Property Client", "Referral" }, service.CustomCategories);
+        Assert.Equal("GB", service.DefaultIsdIso2);
+        Assert.Equal(ContactShareFormat.FullDetails, service.LastShareFormat);
+        Assert.False(service.AutoCheckForUpdates);
+        Assert.Equal("manarshi-stack02/DEX", service.UpdateRepository);
+        Assert.Equal("1.2.3", service.SkippedUpdateVersion);
+    }
+
+    [Fact]
+    public void LegacySettingsJson_DoesNotOverwriteExistingDexSettings()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(_legacyJsonSettingsPath)!);
+
+        var currentWorkbook = Path.Combine(_directory, "Current", "Contacts.xlsx");
+        var currentDocument = new
+        {
+            LastDatabasePath = currentWorkbook,
+            MinimizeToTrayOnClose = false,
+            Theme = AppTheme.EspressoDark.ToString(),
+            CustomCategories = new[] { "Current Category" },
+            DefaultIsdIso2 = "US",
+            LastShareFormat = ContactShareFormat.NameAndPhone.ToString(),
+            AutoCheckForUpdates = false,
+            UpdateRepository = "example/current-release",
+            SkippedUpdateVersion = "2.0.0"
+        };
+        var currentJson = JsonSerializer.Serialize(currentDocument);
+        File.WriteAllText(_settingsPath, currentJson);
+        File.WriteAllText(_legacyJsonSettingsPath, """{"LastDatabasePath":"legacy.xlsx","Theme":"WarmPaper"}""");
+
+        var service = CreateService();
+
+        Assert.Equal(currentJson, File.ReadAllText(_settingsPath));
+        Assert.Equal(currentWorkbook, service.LoadLastDatabasePath());
+        Assert.Equal(AppTheme.EspressoDark, service.Theme);
+        Assert.Equal("example/current-release", service.UpdateRepository);
+        Assert.Equal("Current Category", Assert.Single(service.CustomCategories));
     }
 
     private SettingsService CreateService()
@@ -269,7 +340,8 @@ public sealed class SettingsServiceTests : IDisposable
             _settingsPath,
             _defaultDatabasePath,
             _legacySettingsPath,
-            _legacyDatabasePath);
+            _legacyDatabasePath,
+            legacyJsonSettingsFilePath: _legacyJsonSettingsPath);
     }
 
     public void Dispose()

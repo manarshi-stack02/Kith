@@ -1,6 +1,6 @@
-using Kith.Services;
+using Dex.Services;
 
-namespace Kith.Tests;
+namespace Dex.Tests;
 
 public sealed class HelpContentServiceTests
 {
@@ -54,10 +54,19 @@ public sealed class HelpContentServiceTests
     }
 
     [Fact]
+    public void QuickSearchShortcut_UsesCtrlAltD()
+    {
+        var shortcut = Assert.Single(_service.Shortcuts,
+            item => item.Action.Contains("Quick-search", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Ctrl + Alt + D", shortcut.ShortcutOrHint);
+    }
+
+    [Fact]
     public void LoadEulaText_ReadsEmbeddedAgreement()
     {
         var text = _service.LoadEulaText();
 
+        Assert.Contains("DEX", text, StringComparison.Ordinal);
         Assert.Contains("End-User Licence Agreement", text, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Manarshi Kumar Roy", text, StringComparison.Ordinal);
     }

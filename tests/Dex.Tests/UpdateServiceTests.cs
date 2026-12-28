@@ -13,7 +13,7 @@ public sealed class UpdateServiceTests
     [InlineData("DEX-v1.0.5-win-x64.exe", true)]
     [InlineData("dex-v2.0.0-win-x64.exe", true)]
     [InlineData("DEX-v1.0.5.zip", false)]
-    [InlineData("Kith-v1.0.5-win-x64.exe", false)]
+    [InlineData("Legacy-v1.0.5-win-x64.exe", false)]
     [InlineData("setup.exe", false)]
     [InlineData("", false)]
     [InlineData(null, false)]

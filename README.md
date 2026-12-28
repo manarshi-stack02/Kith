@@ -1,5 +1,7 @@
 # DEX
 
+![DEX — Desktop Excel Index](Assets/dex-logo.png)
+
 A Windows desktop contact manager built with C# WPF (.NET 11) and ClosedXML. Excel workbooks are the local data store.
 
 ## Development and local Windows build

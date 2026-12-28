@@ -2,9 +2,9 @@
 using System.Globalization;
 using System.IO;
 using ClosedXML.Excel;
-using Kith.Models;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 public class ExcelService
 {
@@ -50,7 +50,7 @@ public class ExcelService
             {
                 throw new InvalidOperationException(
                     "The selected Excel workbook does not contain any worksheets. " +
-                    "Please select a valid Kith database.");
+                    "Please select a valid DEX database.");
             }
 
             // Prefer the Contacts worksheet.
@@ -68,7 +68,7 @@ public class ExcelService
             {
                 throw new InvalidOperationException(
                     "The selected worksheet is empty or has no header row. " +
-                    "Please select a valid Kith database.");
+                    "Please select a valid DEX database.");
             }
 
             // Build a case-insensitive header dictionary.
@@ -98,7 +98,7 @@ public class ExcelService
             {
                 throw new InvalidOperationException(
                     "This worksheet does not appear to be a valid " +
-                    "Kith database.\n\n" +
+                    "DEX database.\n\n" +
                     "The worksheet must contain the FullName column " +
                     "and at least two other recognized contact columns.\n\n" +
                     "No data has been changed.");

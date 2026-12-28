@@ -1,9 +1,9 @@
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
-using Kith.Models;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 /// <summary>
 /// Reads the complete embedded country calling-code catalogue once per process.

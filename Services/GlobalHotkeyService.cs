@@ -2,10 +2,10 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 /// <summary>
-/// Registers Ctrl+Alt+K for the lifetime of the supplied WPF window handle.
+/// Registers Ctrl+Alt+D for the lifetime of the supplied WPF window handle.
 /// </summary>
 public sealed class GlobalHotkeyService : IDisposable
 {
@@ -14,7 +14,7 @@ public sealed class GlobalHotkeyService : IDisposable
     private const uint ModAlt = 0x0001;
     private const uint ModControl = 0x0002;
     private const uint ModNoRepeat = 0x4000;
-    private const uint VirtualKeyK = 0x4B;
+    private const uint VirtualKeyD = 0x44;
 
     private HwndSource? _source;
     private IntPtr _hwnd;
@@ -31,7 +31,7 @@ public sealed class GlobalHotkeyService : IDisposable
 
         if (hwnd == IntPtr.Zero)
         {
-            errorMessage = "The Kith window handle is not available.";
+            errorMessage = "The DEX window handle is not available.";
             return false;
         }
 
@@ -42,7 +42,7 @@ public sealed class GlobalHotkeyService : IDisposable
 
         if (_source is null)
         {
-            errorMessage = "Could not attach the Ctrl+Alt+K message hook.";
+            errorMessage = "Could not attach the Ctrl+Alt+D message hook.";
             return false;
         }
 
@@ -50,7 +50,7 @@ public sealed class GlobalHotkeyService : IDisposable
             hwnd,
             HotkeyId,
             ModControl | ModAlt | ModNoRepeat,
-            VirtualKeyK))
+            VirtualKeyD))
         {
             errorMessage = new Win32Exception(
                 Marshal.GetLastWin32Error()).Message;

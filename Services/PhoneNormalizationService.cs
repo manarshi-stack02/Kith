@@ -1,7 +1,7 @@
-using Kith.Helpers;
-using Kith.Models;
+using Dex.Helpers;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 /// <summary>
 /// A single proposed phone-number change. Items are selected by default so

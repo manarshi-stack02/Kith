@@ -390,6 +390,8 @@ public sealed class SettingsService
                         @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
                             ? document.UpdateRepository!.Trim()
                             : DefaultUpdateRepository;
+                    if (IsLegacyDefaultUpdateRepository(_updateRepository))
+                        _updateRepository = DefaultUpdateRepository;
                     _skippedUpdateVersion = document.SkippedUpdateVersion?.Trim() ?? string.Empty;
                     _lastShareFormat = Enum.TryParse<ContactShareFormat>(
                         document.LastShareFormat,

@@ -1,4 +1,4 @@
-namespace Kith.Models;
+namespace Dex.Models;
 
 public sealed record UpdateInfo(
     string CurrentVersion,

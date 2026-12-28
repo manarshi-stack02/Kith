@@ -1,4 +1,4 @@
-namespace Kith.Models;
+namespace Dex.Models;
 
 public sealed record ShortcutTip(string Action, string ShortcutOrHint);
 

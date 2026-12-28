@@ -1,4 +1,4 @@
-namespace Kith.Services;
+namespace Dex.Services;
 
 public sealed record CategoryGroup(string Name, IReadOnlyList<string> Categories);
 

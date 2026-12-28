@@ -1,7 +1,7 @@
 using System.Text;
-using Kith.Models;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 /// <summary>
 /// Provides the shared A-Z plus # contact ordering and index buckets.

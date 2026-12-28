@@ -1,9 +1,9 @@
 using System.IO;
 using System.Text;
 using System.Windows;
-using Kith.Services;
+using Dex.Services;
 
-namespace Kith.Views;
+namespace Dex.Views;
 
 /// <summary>
 /// Shared review surface for CSV and vCard imports. Duplicate detection and

@@ -1,13 +1,13 @@
-using Kith.Helpers;
-using Kith.Models;
-using Kith.Services;
+using Dex.Helpers;
+using Dex.Models;
+using Dex.Services;
 using Microsoft.Win32;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace Kith.Views;
+namespace Dex.Views;
 
 public partial class ContactPanel : UserControl
 {

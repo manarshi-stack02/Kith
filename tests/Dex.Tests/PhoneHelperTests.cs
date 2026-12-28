@@ -1,7 +1,7 @@
-using Kith.Services;
-using Kith.Helpers;
+using Dex.Services;
+using Dex.Helpers;
 
-namespace Kith.Tests;
+namespace Dex.Tests;
 
 public sealed class PhoneHelperTests
 {

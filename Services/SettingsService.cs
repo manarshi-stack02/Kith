@@ -1,11 +1,11 @@
 using System.IO;
 using System.Text.Json;
-using Kith.Models;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 /// <summary>
-/// Persists Kith application preferences independently of workbook storage.
+/// Persists DEX application preferences independently of workbook storage.
 /// Reads the previous text settings files for backwards compatibility.
 /// </summary>
 public sealed class SettingsService
@@ -27,23 +27,22 @@ public sealed class SettingsService
     private string _defaultIsdIso2 = "IN";
     private ContactShareFormat _lastShareFormat = ContactShareFormat.FormattedCard;
     private bool _autoCheckForUpdates = true;
-    private string _updateRepository = "manarshi-stack02/Kith";
+    private const string DefaultUpdateRepository = "manarshi-stack02/DEX";
+    private readonly string? _legacyJsonSettingsFilePath;
+    private string _updateRepository = DefaultUpdateRepository;
     private string _skippedUpdateVersion = string.Empty;
 
     public SettingsService()
         : this(
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Kith",
+                "DEX",
                 "settings.json"),
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                "Kith",
+                "DEX",
                 "Contacts.xlsx"),
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Kith",
-                "last_db.txt"),
+            GetLegacyLocalAppDataPath("last_db.txt"),
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                 "LocalExcelContacts",
@@ -51,26 +50,32 @@ public sealed class SettingsService
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "LocalExcelContacts",
-                "last_db.txt"))
+                "last_db.txt"),
+            GetLegacyLocalAppDataPath("settings.json"))
     {
     }
 
     /// <summary>
     /// Injectable paths allow settings tests to use isolated temporary folders.
-    /// The third and fifth arguments are legacy text settings files.
+    /// The third and fifth arguments are legacy text settings files. The sixth
+    /// argument identifies the old application settings.json for one-time migration.
     /// </summary>
     public SettingsService(
         string settingsFilePath,
         string defaultDatabasePath,
         string? legacySettingsFilePath = null,
         string? legacyDatabasePath = null,
-        string? olderLegacySettingsFilePath = null)
+        string? olderLegacySettingsFilePath = null,
+        string? legacyJsonSettingsFilePath = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(settingsFilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(defaultDatabasePath);
 
         _settingsFilePath = Path.GetFullPath(settingsFilePath);
         _defaultDatabasePath = Path.GetFullPath(defaultDatabasePath);
+        _legacyJsonSettingsFilePath = string.IsNullOrWhiteSpace(legacyJsonSettingsFilePath)
+            ? null
+            : Path.GetFullPath(legacyJsonSettingsFilePath);
         _legacyDatabasePath = string.IsNullOrWhiteSpace(legacyDatabasePath)
             ? null
             : Path.GetFullPath(legacyDatabasePath);
@@ -85,7 +90,56 @@ public sealed class SettingsService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
+        MigrateLegacyJsonSettings();
         LoadSettings();
+    }
+
+    private static string GetLegacyLocalAppDataPath(string fileName) =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Kith",
+            fileName);
+
+    private void MigrateLegacyJsonSettings()
+    {
+        if (File.Exists(_settingsFilePath) ||
+            string.IsNullOrWhiteSpace(_legacyJsonSettingsFilePath) ||
+            !File.Exists(_legacyJsonSettingsFilePath))
+        {
+            return;
+        }
+
+        try
+        {
+            var directory = Path.GetDirectoryName(_settingsFilePath);
+            if (string.IsNullOrWhiteSpace(directory))
+                return;
+
+            Directory.CreateDirectory(directory);
+            File.Copy(_legacyJsonSettingsFilePath, _settingsFilePath, overwrite: false);
+        }
+        catch (IOException) when (File.Exists(_settingsFilePath))
+        {
+            // Another application instance completed the migration first.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Keep the legacy file intact if the new location is not writable.
+        }
+    }
+
+    private bool IsLegacyDefaultUpdateRepository(string? repository)
+    {
+        if (string.IsNullOrWhiteSpace(_legacyJsonSettingsFilePath))
+            return false;
+
+        var legacyProductFolder = Path.GetFileName(
+            Path.GetDirectoryName(_legacyJsonSettingsFilePath));
+        return !string.IsNullOrWhiteSpace(legacyProductFolder) &&
+               string.Equals(
+                   repository?.Trim(),
+                   $"manarshi-stack02/{legacyProductFolder}",
+                   StringComparison.OrdinalIgnoreCase);
     }
 
     public string SettingsFilePath => _settingsFilePath;
@@ -103,7 +157,7 @@ public sealed class SettingsService
         {
             var candidate = (value ?? string.Empty).Trim();
             if (!System.Text.RegularExpressions.Regex.IsMatch(candidate, @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
-                candidate = "manarshi-stack02/Kith";
+                candidate = DefaultUpdateRepository;
             if (string.Equals(_updateRepository, candidate, StringComparison.Ordinal)) return;
             _updateRepository = candidate;
             SaveSettings();
@@ -335,7 +389,7 @@ public sealed class SettingsService
                         document.UpdateRepository ?? string.Empty,
                         @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
                             ? document.UpdateRepository!.Trim()
-                            : "manarshi-stack02/Kith";
+                            : DefaultUpdateRepository;
                     _skippedUpdateVersion = document.SkippedUpdateVersion?.Trim() ?? string.Empty;
                     _lastShareFormat = Enum.TryParse<ContactShareFormat>(
                         document.LastShareFormat,
@@ -359,7 +413,7 @@ public sealed class SettingsService
         _defaultIsdIso2 = "IN";
         _lastShareFormat = ContactShareFormat.FormattedCard;
         _autoCheckForUpdates = true;
-        _updateRepository = "manarshi-stack02/Kith";
+        _updateRepository = DefaultUpdateRepository;
         _skippedUpdateVersion = string.Empty;
 
         foreach (var legacySettingsPath in _legacySettingsFilePaths)
@@ -406,7 +460,7 @@ public sealed class SettingsService
         public string? LastShareFormat { get; set; } = nameof(ContactShareFormat.FormattedCard);
 
         public bool AutoCheckForUpdates { get; set; } = true;
-        public string? UpdateRepository { get; set; } = "manarshi-stack02/Kith";
+        public string? UpdateRepository { get; set; } = DefaultUpdateRepository;
         public string? SkippedUpdateVersion { get; set; } = string.Empty;
     }
 }

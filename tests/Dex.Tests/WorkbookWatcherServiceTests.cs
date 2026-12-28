@@ -1,6 +1,6 @@
-using Kith.Services;
+using Dex.Services;
 
-namespace Kith.Tests;
+namespace Dex.Tests;
 
 public sealed class WorkbookWatcherServiceTests : IDisposable
 {
@@ -12,7 +12,7 @@ public sealed class WorkbookWatcherServiceTests : IDisposable
     {
         _directory = Path.Combine(
             Path.GetTempPath(),
-            "Kith.Tests",
+            "Dex.Tests",
             Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(_directory);
@@ -76,7 +76,7 @@ public sealed class WorkbookWatcherServiceTests : IDisposable
 
         using (_watcher.SuppressInternalWrites())
         {
-            File.WriteAllText(_targetPath, "Kith internal save");
+            File.WriteAllText(_targetPath, "DEX internal save");
             Thread.Sleep(250);
         }
 

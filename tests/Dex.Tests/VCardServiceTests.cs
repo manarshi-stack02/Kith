@@ -1,8 +1,8 @@
 using System.Text;
-using Kith.Models;
-using Kith.Services;
+using Dex.Models;
+using Dex.Services;
 
-namespace Kith.Tests;
+namespace Dex.Tests;
 
 public sealed class VCardServiceTests
 {
@@ -49,7 +49,7 @@ public sealed class VCardServiceTests
             new Contact { FullName = "Second Person", Email = "second@example.com" }
         };
 
-        var path = Path.Combine(Path.GetTempPath(), $"Kith-{Guid.NewGuid():N}.vcf");
+        var path = Path.Combine(Path.GetTempPath(), $"DEX-{Guid.NewGuid():N}.vcf");
         try
         {
             _service.ExportToFile(path, contacts);

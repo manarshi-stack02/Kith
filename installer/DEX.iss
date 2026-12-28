@@ -7,7 +7,7 @@
 #define AppExeName "DEX.exe"
 
 [Setup]
-AppId={{A8D9B6C4-4F7A-4B3D-9B62-2C8A9B5D1E71}
+AppId={{D3A1E7C9-6B24-4F58-9C31-8E2D7A5B4F10}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}

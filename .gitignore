@@ -8,3 +8,6 @@ publish/
 *.suo
 *.xlsx
 *.bak.xlsx
+
+# Local input archive used to install the DEX branding assets
+DEX-Icon-Pack.zip

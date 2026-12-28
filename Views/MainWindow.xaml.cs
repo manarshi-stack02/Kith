@@ -1,7 +1,7 @@
 
-using Kith.Helpers;
-using Kith.Models;
-using Kith.Services;
+using Dex.Helpers;
+using Dex.Models;
+using Dex.Services;
 using Microsoft.Win32;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -19,7 +19,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using System.Windows.Media.Imaging;
 
-namespace Kith.Views;
+namespace Dex.Views;
 
 public partial class MainWindow : Window
 {
@@ -91,7 +91,7 @@ public partial class MainWindow : Window
         HelpPanelControl.CopyEmailRequested += (_, _) => CopyHelpEmail();
         HelpPanelControl.CopyEulaRequested += (_, _) => CopyHelpEula();
         HelpPanelControl.EmailSupportRequested += (_, _) =>
-            OpenExternal("mailto:adv.manarshi@gmail.com?subject=Kith%20Support");
+            OpenExternal("mailto:adv.manarshi@gmail.com?subject=DEX%20Support");
         SettingsPanelControl.CloseRequested += (_, _) => CloseSettingsDrawer();
         SettingsPanelControl.OpenFolderRequested += (_, _) => BtnOpenFolder_Click(this, new RoutedEventArgs());
         SettingsPanelControl.OpenDatabaseRequested += (_, _) => BtnOpenDb_Click(this, new RoutedEventArgs());
@@ -319,7 +319,7 @@ public partial class MainWindow : Window
         if (selectedChanges.Count == 0)
             return;
 
-        // Reuse Kith's normal external-workbook guard. Choosing Reload cancels
+        // Reuse DEX's normal external-workbook guard. Choosing Reload cancels
         // this maintenance operation; choosing Overwrite proceeds deliberately.
         if (!ConfirmPendingExternalChange())
             return;
@@ -1469,7 +1469,7 @@ public partial class MainWindow : Window
     }
 
     private void TrayIconService_ExitRequested(object? sender, EventArgs e) =>
-        Dispatcher.Invoke(ExitKith);
+        Dispatcher.Invoke(ExitDEX);
 
     private void GlobalHotkeyService_HotkeyPressed(object? sender, EventArgs e) =>
         ToggleQuickSearch();
@@ -1497,7 +1497,7 @@ public partial class MainWindow : Window
             _contactFilterService,
             CopyQuickSearchContact,
             OpenQuickSearchWhatsApp,
-            OpenQuickSearchContactInKith);
+            OpenQuickSearchContactInDEX);
 
         _quickSearchWindow.ShowForContacts(_allContacts);
     }
@@ -1529,7 +1529,7 @@ public partial class MainWindow : Window
         OpenExternal(url);
     }
 
-    private void OpenQuickSearchContactInKith(Contact contact)
+    private void OpenQuickSearchContactInDEX(Contact contact)
     {
         ShowMainWindow();
         SearchBox.Clear();
@@ -1547,8 +1547,8 @@ public partial class MainWindow : Window
 
         SetStatus(
             _settingsService.MinimizeToTrayOnClose
-                ? "Closing Kith will minimize it to the system tray."
-                : "Closing Kith will exit the application.");
+                ? "Closing DEX will minimize it to the system tray."
+                : "Closing DEX will exit the application.");
     }
 
     private void ThemeComboBox_SelectionChanged(
@@ -1614,7 +1614,7 @@ public partial class MainWindow : Window
 
             _hasPendingExternalChange = true;
             ExternalChangeBanner.Visibility = Visibility.Visible;
-            SetStatus("The Excel workbook changed outside Kith. Reload or review the change before saving.", true);
+            SetStatus("The Excel workbook changed outside Dex. Reload or review the change before saving.", true);
         });
     }
 
@@ -1653,7 +1653,7 @@ public partial class MainWindow : Window
         var dialogOwner = this;
         var result = MessageBox.Show(
             dialogOwner,
-            "The Excel workbook has changed outside Kith.\n\n" +
+            "The Excel workbook has changed outside Dex.\n\n" +
             "Yes: Reload the latest workbook first (recommended).\n" +
             "No: Continue and overwrite the external changes.\n" +
             "Cancel: Do nothing.",
@@ -1714,7 +1714,7 @@ public partial class MainWindow : Window
             {
                 _latestUpdate = result.Update;
                 UpdateBannerMessage.Text =
-                    $"Kith v{result.Update.LatestVersion} is available (installed: v{result.Update.CurrentVersion}).";
+                    $"DEX v{result.Update.LatestVersion} is available (installed: v{result.Update.CurrentVersion}).";
                 UpdateDownloadProgressPanel.Visibility = Visibility.Collapsed;
                 UpdateIdleActionsPanel.Visibility = Visibility.Visible;
                 CancelUpdateButton.Visibility = Visibility.Collapsed;
@@ -1754,7 +1754,7 @@ public partial class MainWindow : Window
         if (_latestUpdate is null) return;
         _settingsService.SkippedUpdateVersion = _latestUpdate.LatestVersion;
         UpdateAvailableBanner.Visibility = Visibility.Collapsed;
-        SettingsPanelControl.SetUpdateStatus($"Skipped Kith v{_latestUpdate.LatestVersion}.");
+        SettingsPanelControl.SetUpdateStatus($"Skipped DEX v{_latestUpdate.LatestVersion}.");
     }
 
     private void DismissUpdateButton_Click(object sender, RoutedEventArgs e) =>
@@ -1788,10 +1788,10 @@ public partial class MainWindow : Window
                 _latestUpdate, progress, _updateCancellation.Token);
 
             UpdateDownloadProgress.Value = 100;
-            UpdateDownloadProgressText.Text = "Installer verified. Starting Kith Setup...";
+            UpdateDownloadProgressText.Text = "Installer verified. Starting DEX Setup...";
 
             // The signed-off release asset is an Inno Setup installer. Start it
-            // before closing Kith; the installer can then safely update the
+            // before closing DEX; the installer can then safely update the
             // per-user installation without trying to overwrite a running EXE.
             Process.Start(new ProcessStartInfo
             {
@@ -1799,7 +1799,7 @@ public partial class MainWindow : Window
                 UseShellExecute = true
             });
 
-            ExitKith();
+            ExitDEX();
         }
         catch (OperationCanceledException)
         {
@@ -1815,7 +1815,7 @@ public partial class MainWindow : Window
             UpdateIdleActionsPanel.Visibility = Visibility.Visible;
             CancelUpdateButton.Visibility = Visibility.Collapsed;
             UpdateNowButton.IsEnabled = true;
-            MessageBox.Show(this, $"Kith could not download, verify, or start the installer. Your installed version has not been changed.\\n\\n{ex.Message}",
+            MessageBox.Show(this, $"DEX could not download, verify, or start the installer. Your installed version has not been changed.\\n\\n{ex.Message}",
                 "Update Failed", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
@@ -1825,7 +1825,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ExitKith()
+    private void ExitDEX()
     {
         if (_isExiting)
             return;
@@ -2643,7 +2643,7 @@ public partial class MainWindow : Window
             Filter = "vCard file (*.vcf)|*.vcf",
             FileName = contacts.Count == 1
                 ? $"{SanitizeFileName(contacts[0].FullName)}.vcf"
-                : "Kith-Contacts.vcf",
+                : "DEX-Contacts.vcf",
             AddExtension = true,
             DefaultExt = ".vcf"
         };

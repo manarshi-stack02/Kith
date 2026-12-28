@@ -1,9 +1,11 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Kith.Services;
+using System.Windows.Media.Imaging;
+using Dex.Models;
+using Dex.Services;
 
-namespace Kith.Views;
+namespace Dex.Views;
 
 /// <summary>
 /// In-window help drawer. It contains no Window or dialog of its own.
@@ -12,6 +14,7 @@ namespace Kith.Views;
 public partial class HelpPanel : UserControl
 {
     private readonly HelpContentService _helpContentService = new();
+    private readonly ThemeService _themeService;
 
     public event EventHandler? CloseRequested;
     public event EventHandler? CopyEmailRequested;
@@ -24,11 +27,27 @@ public partial class HelpPanel : UserControl
     {
         InitializeComponent();
 
+        _themeService = ((App)Application.Current).ThemeService;
+        _themeService.ThemeChanged += ThemeService_ThemeChanged;
+        UpdateBrandLogo(_themeService.CurrentTheme);
+
         ShortcutsItemsControl.ItemsSource = _helpContentService.Shortcuts;
-        AboutVersionText.Text = $"Kith v{UpdateService.GetCurrentAppVersion()}";
+        AboutVersionText.Text = $"DEX v{UpdateService.GetCurrentAppVersion()}";
         EulaTextBox.Text = _helpContentService.LoadEulaText();
 
         RenderFaqs();
+    }
+
+    private void ThemeService_ThemeChanged(AppTheme theme) =>
+        UpdateBrandLogo(theme);
+
+    private void UpdateBrandLogo(AppTheme theme)
+    {
+        var logoFile = theme is AppTheme.EspressoDark or AppTheme.ObsidianCopper
+            ? "dex-logo-dark.png"
+            : "dex-logo.png";
+        BrandLogoImage.Source = new BitmapImage(
+            new Uri($"pack://application:,,,/Assets/{logoFile}", UriKind.Absolute));
     }
 
     public void FocusSearchBox()

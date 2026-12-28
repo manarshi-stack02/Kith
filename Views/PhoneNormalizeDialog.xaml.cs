@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
-using Kith.Services;
+using Dex.Services;
 
-namespace Kith.Views;
+namespace Dex.Views;
 
 public partial class PhoneNormalizeDialog : Window
 {

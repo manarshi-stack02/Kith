@@ -1,16 +1,16 @@
 ================================================================================
-                  END-USER LICENCE AGREEMENT (EULA) — KITH
+                  END-USER LICENCE AGREEMENT (EULA) — DEX
 ================================================================================
 
 Effective Date: 26 December 2026
-Software:       Kith (Local Excel Contacts Manager for Microsoft Windows)
+Software:       DEX (Local Excel Contacts Manager for Microsoft Windows)
 Licensor:       Manarshi Kumar Roy
 
 IMPORTANT — PLEASE READ CAREFULLY:
 This End-User Licence Agreement ("Agreement" or "EULA") is a legally binding
 contract between you (either an individual or a single office/organisation,
 referred to as the "End User" or "You") and Manarshi Kumar Roy (the "Licensor")
-governing your installation and use of Kith. By downloading, installing,
+governing your installation and use of Dex. By downloading, installing,
 copying, launching, or otherwise using the Software, You agree to be bound by
 the terms of this Agreement. If You do not agree, do not install or use the
 Software and delete all copies in your possession.
@@ -18,8 +18,8 @@ Software and delete all copies in your possession.
 --------------------------------------------------------------------------------
 1. DEFINITIONS
 --------------------------------------------------------------------------------
-- "Software" means the Kith Windows desktop application, including its
-  standalone executable (Kith.exe), embedded assets (icons, themes, and world
+- "Software" means the DEX Windows desktop application, including its
+  standalone executable (Dex.exe), embedded assets (icons, themes, and world
   ISD calling code catalogue), user interface, accompanying documentation, and
   any Updates provided by the Licensor.
 
@@ -56,7 +56,7 @@ restriction, You shall not, and shall not permit any third party to:
   - Reverse engineer, decompile, disassemble, or attempt to derive the source
     code of any compiled binary of the Software;
   - Modify, adapt, tamper with, or create derivative works of the Software, or
-    distribute modified binaries under the "Kith" name, logo, or visual
+    distribute modified binaries under the "DEX" name, logo, or visual
     identity;
   - Bypass, disable, or interfere with the Software's SHA-256 update
     verification or file-integrity safeguards;
@@ -69,7 +69,7 @@ restriction, You shall not, and shall not permit any third party to:
 --------------------------------------------------------------------------------
 - Software Rights: The Software is licensed, not sold. All right, title, and
   interest in and to the Software—including its source code, compiled binaries,
-  architecture, user interface, graphics, and the Kith name and logo—remain the
+  architecture, user interface, graphics, and the DEX name and logo—remain the
   exclusive intellectual property of the Licensor. All rights not expressly
   granted under this Agreement are reserved by the Licensor.
 
@@ -80,11 +80,11 @@ restriction, You shall not, and shall not permit any third party to:
 --------------------------------------------------------------------------------
 5. LOCAL-FIRST ARCHITECTURE, PRIVACY, AND STORAGE
 --------------------------------------------------------------------------------
-- Local Storage Only: Kith operates as a local-first desktop application. User
+- Local Storage Only: DEX operates as a local-first desktop application. User
   Data is stored exclusively in the .xlsx workbook location selected by You,
   and local application preferences (such as theme selection, tray behaviour,
   default ISD code, custom categories, and update settings) are stored locally
-  in %LocalAppData%\Kith.
+  in %LocalAppData%\Dex.
 
 - No Telemetry or Remote Access: The Software does not collect usage telemetry,
   transmit your contacts or Excel files to the Licensor, or maintain any cloud
@@ -143,7 +143,7 @@ restriction, You shall not, and shall not permit any third party to:
 --------------------------------------------------------------------------------
 - External Applications and Services: Interactions with Microsoft Excel,
   WhatsApp, email clients, Windows Explorer, or GitHub Releases are independent
-  of Kith and subject to the respective third parties' terms and policies. The
+  of DEX and subject to the respective third parties' terms and policies. The
   Licensor is not responsible for the availability, behaviour, or security of
   any third-party service.
 
@@ -198,8 +198,8 @@ your use of the Software.
   use of the Software and remains in force until terminated.
 
 - Termination by End User: You may terminate this Agreement at any time by
-  closing the Software and deleting all copies of Kith.exe and the
-  %LocalAppData%\Kith directory. Termination does not delete your .xlsx contact
+  closing the Software and deleting all copies of Dex.exe and the
+  %LocalAppData%\DEX directory. Termination does not delete your .xlsx contact
   workbooks.
 
 - Termination by Licensor: Your licence under this Agreement terminates

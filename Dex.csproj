@@ -3,14 +3,15 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyName>Kith</AssemblyName>
+    <AssemblyName>DEX</AssemblyName>
     <Version>1.0.0</Version>
-    <RootNamespace>Kith</RootNamespace>
-    <Product>Kith</Product>
-    <Description>Local Excel Contacts Manager</Description>
-    <ApplicationIcon>Assets\kith.ico</ApplicationIcon>
+    <RootNamespace>Dex</RootNamespace>
+    <Product>DEX</Product>
+    <Description>DEX — Local Excel Contacts Manager for Windows</Description>
+    <ApplicationIcon>Assets\dex.ico</ApplicationIcon>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
   <ItemGroup>
@@ -18,12 +19,13 @@
     <PackageReference Include="QRCoder" Version="1.6.0" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Assets\kith.ico" />
-    <Content Include="Assets\kith.ico"
+    <Resource Include="Assets\dex.ico" />
+    <Content Include="Assets\dex.ico"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
-    <Resource Include="Assets\kith-icon.png" />
-    <Resource Include="Assets\kith-logo.png" />
+    <Resource Include="Assets\dex-icon.png" />
+    <Resource Include="Assets\dex-logo.png" />
+    <Resource Include="Assets\dex-logo-dark.png" />
     <EmbeddedResource Include="Assets\isd-codes.json" />
     <EmbeddedResource Include="EULA.txt" />
   </ItemGroup>

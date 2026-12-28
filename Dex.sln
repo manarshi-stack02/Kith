@@ -3,11 +3,11 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kith", "Kith.csproj", "{D11DC57B-C3EB-4BC7-BCBD-4283E18D7290}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DEX", "Dex.csproj", "{D11DC57B-C3EB-4BC7-BCBD-4283E18D7290}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kith.Tests", "tests\Kith.Tests\Kith.Tests.csproj", "{FC131ED2-0088-48D7-9867-1E618CBA3A56}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DEX.Tests", "tests\Dex.Tests\Dex.Tests.csproj", "{FC131ED2-0088-48D7-9867-1E618CBA3A56}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

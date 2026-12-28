@@ -8,6 +8,14 @@ A Windows desktop contact manager built with C# WPF (.NET 11) and ClosedXML. Exc
 
 Develop and verify DEX on Windows 11 using Visual Studio or VS Code. The WPF desktop application must be launched and visually tested on Windows.
 
+Before building the rebranded application, copy `DEX-Icon-Pack.zip` to the repository root and install its assets:
+
+```powershell
+.\scripts\Install-Dex-Assets.ps1 -ArchivePath .\DEX-Icon-Pack.zip
+```
+
+The script extracts the four DEX brand files into `Assets\`; the input ZIP is ignored by Git and is not included in the application.
+
 Run these commands from the repository root in PowerShell:
 
 ```powershell

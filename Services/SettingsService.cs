@@ -122,6 +122,10 @@ public sealed class SettingsService
         {
             // Another application instance completed the migration first.
         }
+        catch (IOException)
+        {
+            // Keep the legacy settings file intact if the copy cannot be completed.
+        }
         catch (UnauthorizedAccessException)
         {
             // Keep the legacy file intact if the new location is not writable.

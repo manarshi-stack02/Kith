@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Windows.Media.Imaging;
-using Kith.Services;
+using Dex.Services;
 
-namespace Kith.Models;
+namespace Dex.Models;
 
 public class Contact
 {

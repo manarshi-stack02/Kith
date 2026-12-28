@@ -1,4 +1,4 @@
-namespace Kith.Models;
+namespace Dex.Models;
 
 public enum AppTheme
 {

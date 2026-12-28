@@ -1,15 +1,15 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Kith.Services;
+using Dex.Services;
 
-namespace Kith.Tests;
+namespace Dex.Tests;
 
 public sealed class ProfilePhotoServiceTests : IDisposable
 {
     private readonly string _directory = Path.Combine(
         Path.GetTempPath(),
-        "Kith.ProfilePhoto.Tests",
+        "Dex.ProfilePhoto.Tests",
         Guid.NewGuid().ToString("N"));
 
     private readonly ProfilePhotoService _service = new();

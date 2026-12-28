@@ -91,6 +91,11 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: DEX v${{ steps.version.outputs.version }}
+          body: |
+            DEX — Desktop Excel Index
+            Windows x64 desktop application release.
+            SHA256SUMS.txt contains the published asset checksums.
           generate_release_notes: true
           files: |
             artifacts/DEX-v${{ steps.version.outputs.version }}-win-x64.zip

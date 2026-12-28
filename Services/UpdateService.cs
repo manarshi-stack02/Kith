@@ -6,14 +6,14 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Kith.Models;
+using Dex.Models;
 
-namespace Kith.Services;
+namespace Dex.Services;
 
 /// <summary>GitHub Releases updater. This service deliberately has no WPF dependencies.</summary>
 public sealed class UpdateService
 {
-    private const string UserAgent = "Kith-Desktop-Updater";
+    private const string UserAgent = "DEX-Desktop-Updater";
     private readonly HttpClient _httpClient;
 
     public UpdateService(HttpClient? httpClient = null)
@@ -101,8 +101,7 @@ public sealed class UpdateService
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
             {
                 var all = assets.EnumerateArray().ToList();
-                var exe = all.FirstOrDefault(a => GetAssetName(a).StartsWith("Kith-v", StringComparison.OrdinalIgnoreCase) &&
-                    GetAssetName(a).EndsWith("-win-x64.exe", StringComparison.OrdinalIgnoreCase));
+                var exe = all.FirstOrDefault(a => IsDexInstallerAssetName(GetAssetName(a)));
                 if (exe.ValueKind == JsonValueKind.Undefined)
                     exe = all.FirstOrDefault(a => GetAssetName(a).EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
                 var sums = all.FirstOrDefault(a => string.Equals(GetAssetName(a), "SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase));
@@ -118,13 +117,13 @@ public sealed class UpdateService
             }
 
             if (string.IsNullOrWhiteSpace(tag) || !IsNewerVersion(GetCurrentAppVersion(), tag))
-                return new(false, null, "Kith is up to date.");
+                return new(false, null, "DEX is up to date.");
             if (string.IsNullOrWhiteSpace(exeUrl) || string.IsNullOrWhiteSpace(exeName))
                 return new(false, null, "A newer release exists, but its Windows EXE asset is missing.", true);
 
             var info = new UpdateInfo(GetCurrentAppVersion(), NormalizeVersion(tag), tag, notesUrl,
                 title, exeUrl, exeName, checksumsUrl, exeSize);
-            return new(true, info, $"Kith v{info.LatestVersion} is available.");
+            return new(true, info, $"DEX v{info.LatestVersion} is available.");
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -144,6 +143,12 @@ public sealed class UpdateService
             return new(false, null, "The latest GitHub release has an invalid version or asset description.", true);
         }
     }
+
+    /// <summary>Recognises the versioned DEX Windows installer release asset.</summary>
+    public static bool IsDexInstallerAssetName(string? assetName) =>
+        !string.IsNullOrWhiteSpace(assetName) &&
+        assetName.StartsWith("DEX-v", StringComparison.OrdinalIgnoreCase) &&
+        assetName.EndsWith("-win-x64.exe", StringComparison.OrdinalIgnoreCase);
 
     private static string GetAssetName(JsonElement asset) =>
         asset.TryGetProperty("name", out var name) ? name.GetString() ?? "" : "";
@@ -203,7 +208,7 @@ public sealed class UpdateService
         if (expected is null)
             throw new InvalidDataException($"No SHA-256 checksum was found for {update.ExeAssetName}.");
 
-        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kith", "Updates");
+        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DEX", "Updates");
         Directory.CreateDirectory(directory);
         var temporaryPath = Path.Combine(directory, update.ExeAssetName + ".download");
         var finalPath = Path.Combine(directory, update.ExeAssetName);
@@ -258,7 +263,7 @@ public sealed class UpdateService
             return false;
         var directory = Path.GetDirectoryName(Path.GetFullPath(processPath));
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) return false;
-        var probe = Path.Combine(directory, $".kith-update-write-test-{Guid.NewGuid():N}.tmp");
+        var probe = Path.Combine(directory, $".dex-update-write-test-{Guid.NewGuid():N}.tmp");
         try
         {
             File.WriteAllText(probe, "test");
@@ -276,7 +281,7 @@ public sealed class UpdateService
     {
         currentExePath = Path.GetFullPath(currentExePath);
         verifiedNewExePath = Path.GetFullPath(verifiedNewExePath);
-        var scriptPath = Path.Combine(Path.GetTempPath(), $"kith-update-{Guid.NewGuid():N}.cmd");
+        var scriptPath = Path.Combine(Path.GetTempPath(), $"dex-update-{Guid.NewGuid():N}.cmd");
         var oldPath = currentExePath + ".old";
         var script = $"""
 @echo off
